@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rekap Nilai Kosong Siswa per Kelas</title>
+  <title>Rekap Nilai Kosong & Copy WhatsApp per Kelas</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --primary: #1e40af;
-      --primary-light: #dbeafe;
-      --accent: #f59e0b;
+      --primary-dark: #1e3a8a;
+      --wa: #16a34a;
+      --wa-dark: #15803d;
       --bg: #f8fafc;
       --card: #ffffff;
       --text: #1e293b;
@@ -17,26 +18,24 @@
       --border: #e2e8f0;
       --danger-bg: #fee2e2;
       --danger-text: #991b1b;
-      --warn-bg: #fef3c7;
-      --warn-text: #92400e;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
     }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1150px; margin: 0 auto; }
+    .container { max-width: 1200px; margin: 0 auto; }
 
     header {
-      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      background: linear-gradient(135deg, var(--primary-dark), #2563eb);
       color: white;
       padding: 24px 28px;
       border-radius: 14px;
       margin-bottom: 20px;
       box-shadow: 0 4px 12px rgba(30, 64, 175, 0.15);
     }
-    header h1 { margin: 0 0 6px; font-size: 1.5rem; }
-    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+    header h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    header p { margin: 0; opacity: 0.92; font-size: 0.94rem; }
 
     .card {
       background: var(--card);
@@ -51,7 +50,7 @@
       border: 2px dashed #93c5fd;
       background: #eff6ff;
       border-radius: 10px;
-      padding: 28px 20px;
+      padding: 24px 20px;
       text-align: center;
       cursor: pointer;
       transition: all 0.2s;
@@ -71,37 +70,12 @@
       margin-top: 10px;
     }
 
-    .config-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-    .config-item label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .config-item input {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.9rem;
-      text-transform: uppercase;
-    }
-
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
     }
     .filter-group {
       display: flex;
@@ -116,23 +90,126 @@
       font-size: 0.9rem;
       background: white;
     }
+
     .btn {
       padding: 8px 14px;
       border: none;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
     }
-    .btn:hover { opacity: 0.9; }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-primary { background: var(--primary); color: white; }
-    .btn-success { background: #15803d; color: white; }
+    .btn-success { background: #0f766e; color: white; }
+    .btn-wa { background: var(--wa); color: white; }
+    .btn-wa-outline { background: #f0fdf4; border: 1px solid #86efac; color: var(--wa-dark); }
     .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+
+    /* Menu Copy Dropdown */
+    .copy-menu-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+    .copy-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+      min-width: 270px;
+      z-index: 100;
+      padding: 6px;
+      display: none;
+    }
+    .copy-dropdown.show { display: block; }
+    .copy-dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .copy-dropdown-item:hover { background: #f0fdf4; color: var(--wa-dark); }
+    .copy-dropdown-item span { font-size: 0.76rem; color: var(--muted); }
+    .copy-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* Modal Preview WA */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: white;
+      border-radius: 14px;
+      max-width: 650px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.1rem; }
+    .wa-textarea {
+      width: 100%;
+      height: 320px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      background: #f8fafc;
+      resize: vertical;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: white;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      z-index: 300;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
     .summary-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
       margin-bottom: 20px;
     }
@@ -156,11 +233,15 @@
       background: #f1f5f9;
       padding: 12px 18px;
       display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--border);
     }
     .class-header h2 { margin: 0; font-size: 1.1rem; color: #0f172a; }
+    .class-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     .badge-count {
       background: var(--danger-bg);
       color: var(--danger-text);
@@ -178,22 +259,36 @@
       font-weight: 700;
     }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { background: #f8fafc; font-weight: 600; color: var(--muted); font-size: 0.82rem; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #f8fafc; }
 
-    .tag {
+    .task-list { margin: 0; padding-left: 16px; }
+    .task-list li { margin-bottom: 6px; line-height: 1.4; }
+    .task-list li:last-child { margin-bottom: 0; }
+    .col-badge {
       display: inline-block;
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .task-link { color: #1d4ed8; text-decoration: none; word-break: break-all; }
+    .task-link:hover { text-decoration: underline; }
+    .tag-out {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #334155;
       padding: 3px 8px;
       border-radius: 6px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
-      margin: 2px 4px 2px 0;
     }
-    .tag-missing { background: var(--danger-bg); color: var(--danger-text); }
-    .tag-out { background: #e2e8f0; color: #334155; }
     .empty-state { text-align: center; padding: 30px; color: var(--muted); }
     .hidden { display: none; }
 
@@ -207,8 +302,8 @@
 <body>
   <div class="container">
     <header>
-      <h1>Rekap Siswa dengan Nilai Kosong per Kelas</h1>
-      <p>Unggah file Excel daftar nilai (Kelas9A – Kelas9I) untuk mendeteksi otomatis nilai LM 1 s.d. LM 4 yang belum terisi.</p>
+      <h1>Rekap Nilai Kosong & Tugas Susulan Informatika</h1>
+      <p>Unggah file Excel daftar nilai (Kelas9A – Kelas9I) untuk mendeteksi nilai kosong LM 1–4 beserta tautan tugas siap salin ke WhatsApp.</p>
     </header>
 
     <div class="card no-print">
@@ -219,51 +314,59 @@
         <span class="upload-btn">Pilih File Excel</span>
         <input type="file" id="fileInput" accept=".xlsx,.xls" />
       </div>
-
-      <div class="config-grid">
-        <div class="config-item">
-          <label>Kolom LM 1</label>
-          <input type="text" id="colLM1" value="C" />
-        </div>
-        <div class="config-item">
-          <label>Kolom LM 2</label>
-          <input type="text" id="colLM2" value="G" />
-        </div>
-        <div class="config-item">
-          <label>Kolom LM 3 (pisahkan koma)</label>
-          <input type="text" id="colLM3" value="K, L, M" />
-        </div>
-        <div class="config-item">
-          <label>Kolom LM 4 (pisahkan koma)</label>
-          <input type="text" id="colLM4" value="O, P, I" />
-        </div>
-        <div class="config-item" style="display:flex; align-items:flex-end;">
-          <button class="btn btn-outline" style="width:100%;" onclick="reprocessData()">Terapkan Perubahan Kolom</button>
-        </div>
-      </div>
     </div>
 
     <div id="resultContainer" class="hidden">
       <div class="summary-bar" id="summaryBar"></div>
 
       <div class="card no-print" style="padding: 14px 18px;">
-        <div class="controls" style="margin-bottom:0;">
+        <div class="controls">
           <div class="filter-group">
             <select id="filterKelas" onchange="renderResults()">
               <option value="ALL">Semua Kelas</option>
             </select>
-            <select id="filterLM" onchange="renderResults()">
-              <option value="ALL">Semua LM Kosong</option>
-              <option value="LM 1">Kosong di LM 1</option>
-              <option value="LM 2">Kosong di LM 2</option>
-              <option value="LM 3">Kosong di LM 3</option>
-              <option value="LM 4">Kosong di LM 4</option>
+            <select id="filterKolom" onchange="renderResults()">
+              <option value="ALL">Semua Kolom Kosong</option>
+              <option value="C">LM 1 - Kolom C</option>
+              <option value="G">LM 2 - Kolom G (Simpatik)</option>
+              <option value="K">LM 3 - Kolom K (Bab 3)</option>
+              <option value="L">LM 3 - Kolom L (Rancangan Blog)</option>
+              <option value="M">LM 3 - Kolom M (Link Artikel Blog)</option>
+              <option value="O">LM 4 - Kolom O (Sistem Komputer)</option>
+              <option value="P">LM 4 - Kolom P (Bab 4)</option>
+              <option value="Q">LM 4 - Kolom Q (LKPD Jaringan Komputer)</option>
             </select>
+            <label style="font-size:0.86rem; display:flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="hideAllEmpty" checked onchange="renderResults()" />
+              Abaikan siswa kosong semua (keluar)
+            </label>
             <input type="text" id="searchNama" class="search-input" placeholder="Cari nama siswa..." oninput="renderResults()" />
           </div>
+
           <div class="filter-group">
-            <button class="btn btn-outline" onclick="copyTextSummary()">Salin Teks (WhatsApp)</button>
-            <button class="btn btn-success" onclick="exportToExcel()">Download Rekap Excel</button>
+            <!-- MENU COPY WHATSAPP -->
+            <div class="copy-menu-wrapper">
+              <button class="btn btn-wa" onclick="toggleCopyMenu(event)">
+                📋 Menu Copy WhatsApp ▾
+              </button>
+              <div class="copy-dropdown" id="copyDropdown">
+                <button class="copy-dropdown-item" onclick="handleCopyAction('ALL', false)">
+                  <strong>Salin Semua Kelas (Format WA)</strong>
+                  <span>Urut Kelas 9A–9I lengkap dengan link tugas</span>
+                </button>
+                <button class="copy-dropdown-item" onclick="handleCopyAction('FILTERED', false)">
+                  <strong>Salin Sesuai Filter Aktif</strong>
+                  <span>Hanya kelas/kolom yang sedang tampil di layar</span>
+                </button>
+                <div class="copy-divider"></div>
+                <button class="copy-dropdown-item" onclick="handleCopyAction('ALL', true)">
+                  <strong>👁️ Pratinjau & Edit Teks WA</strong>
+                  <span>Lihat hasil format teks sebelum ditempel ke grup</span>
+                </button>
+              </div>
+            </div>
+
+            <button class="btn btn-success" onclick="exportToExcel()">Download Excel</button>
             <button class="btn btn-primary" onclick="window.print()">Cetak / PDF</button>
           </div>
         </div>
@@ -273,17 +376,43 @@
     </div>
   </div>
 
+  <!-- Modal Pratinjau WhatsApp -->
+  <div class="modal-backdrop" id="waModal" onclick="if(event.target===this) closeWaModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Pratinjau Pesan Grup WhatsApp</h3>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeWaModal()">✕</button>
+      </div>
+      <textarea id="waPreviewText" class="wa-textarea"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+        <button class="btn btn-outline" onclick="closeWaModal()">Tutup</button>
+        <button class="btn btn-wa" onclick="copyFromModal()">📋 Salin Teks Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div class="toast" id="toast">Teks berhasil disalin!</div>
+
   <script>
     let currentWorkbook = null;
     let parsedData = [];
 
+    const COLUMN_TASKS = [
+      { col: 'C', lm: 'LM 1', title: 'Tugas LM 1', url: '' },
+      { col: 'G', lm: 'LM 2', title: 'Tugas LM 2 (Simpatik)', url: 'https://apxid.github.io/simpatik/' },
+      { col: 'K', lm: 'LM 3', title: 'Tugas LM 3 (Bab 3)', url: 'https://apxid.github.io/simpatik/bab3/' },
+      { col: 'L', lm: 'LM 3', title: 'Rancangan Konten Artikel Blog', url: 'https://tik-spensamo.blogspot.com/p/link-pengumpulan-tugas.html' },
+      { col: 'M', lm: 'LM 3', title: 'Link Artikel Blog', url: 'https://tik-spensamo.blogspot.com/p/link-pengumpulan-tugas.html' },
+      { col: 'O', lm: 'LM 4', title: 'Sistem Komputer', url: 'https://apxid.github.io/informatika/sistemkomputer/' },
+      { col: 'P', lm: 'LM 4', title: 'Tugas LM 4 (Bab 4)', url: 'https://apxid.github.io/simpatik/bab4/' },
+      { col: 'Q', lm: 'LM 4', title: 'LKPD Individu Jaringan Komputer', url: 'https://apxid.github.io/informatika/jaringankomputer/lkpd_individu/' }
+    ];
+
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
 
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
@@ -294,10 +423,22 @@
       if (e.target.files.length) handleFile(e.target.files[0]);
     });
 
-    function parseColList(str) {
-      return str.split(',')
-        .map(s => s.trim().toUpperCase())
-        .filter(s => /^[A-Z]+$/.test(s));
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.copy-menu-wrapper')) {
+        document.getElementById('copyDropdown').classList.remove('show');
+      }
+    });
+
+    function toggleCopyMenu(e) {
+      e.stopPropagation();
+      document.getElementById('copyDropdown').classList.toggle('show');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
     }
 
     function colLetterToIndex(letter) {
@@ -314,79 +455,59 @@
       reader.onload = function(e) {
         const data = new Uint8Array(e.target.result);
         currentWorkbook = XLSX.read(data, { type: 'array' });
-        reprocessData();
+        processWorkbook();
       };
       reader.readAsArrayBuffer(file);
     }
 
-    function reprocessData() {
+    function processWorkbook() {
       if (!currentWorkbook) return;
-
-      const lmConfig = [
-        { name: 'LM 1', cols: parseColList(document.getElementById('colLM1').value) },
-        { name: 'LM 2', cols: parseColList(document.getElementById('colLM2').value) },
-        { name: 'LM 3', cols: parseColList(document.getElementById('colLM3').value) },
-        { name: 'LM 4', cols: parseColList(document.getElementById('colLM4').value) }
-      ];
 
       parsedData = [];
       const kelasSelect = document.getElementById('filterKelas');
       kelasSelect.innerHTML = '<option value="ALL">Semua Kelas</option>';
 
-      currentWorkbook.SheetNames.forEach(sheetName => {
-        if (!sheetName.toLowerCase().startsWith('kelas')) return;
+      // Urutkan sheet kelas secara alfabetis (Kelas9A, Kelas9B, dst.)
+      const classSheets = currentWorkbook.SheetNames
+        .filter(name => name.toLowerCase().startsWith('kelas'))
+        .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
 
+      classSheets.forEach(sheetName => {
         const sheet = currentWorkbook.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null });
         const studentsMissing = [];
         let totalActiveStudents = 0;
 
-        // Data siswa mulai baris index 9 (Baris 10 di Excel)
         for (let r = 9; r < rows.length; r++) {
           const row = rows[r];
           if (!row) continue;
 
           const noUrut = row[0];
           const nama = row[1];
-
-          // Berhenti atau lewati jika bukan baris siswa (misal bagian tanda tangan di bawah)
           if (typeof noUrut !== 'number' || !nama || String(nama).trim() === '') continue;
 
           totalActiveStudents++;
-          const missingDetails = [];
-          const missingLMs = new Set();
-          let allEmpty = true;
+          const missingTasks = [];
+          let filledCount = 0;
 
-          lmConfig.forEach(lm => {
-            const emptyCols = [];
-            lm.cols.forEach(colLetter => {
-              const idx = colLetterToIndex(colLetter);
-              const val = row[idx];
-              const isEmpty = (val === null || val === undefined || String(val).trim() === '');
-              if (isEmpty) {
-                emptyCols.push(colLetter);
-              } else {
-                allEmpty = false;
-              }
-            });
-
-            if (emptyCols.length > 0) {
-              missingLMs.add(lm.name);
-              missingDetails.push({
-                lm: lm.name,
-                cols: emptyCols
-              });
+          COLUMN_TASKS.forEach(item => {
+            const idx = colLetterToIndex(item.col);
+            const val = row[idx];
+            const isEmpty = (val === null || val === undefined || String(val).trim() === '');
+            if (isEmpty) {
+              missingTasks.push(item);
+            } else {
+              filledCount++;
             }
           });
 
-          if (missingDetails.length > 0) {
+          if (missingTasks.length > 0) {
             studentsMissing.push({
               kelas: sheetName,
               no: noUrut,
               nama: String(nama).trim(),
-              missingDetails,
-              missingLMs: Array.from(missingLMs),
-              allEmpty
+              missingTasks,
+              allEmpty: filledCount === 0
             });
           }
         }
@@ -407,11 +528,21 @@
       renderResults();
     }
 
-    function renderResults() {
-      const selectedKelas = document.getElementById('filterKelas').value;
-      const selectedLM = document.getElementById('filterLM').value;
+    function getFilteredStudents(cls) {
+      const selectedKolom = document.getElementById('filterKolom').value;
+      const hideAllEmpty = document.getElementById('hideAllEmpty').checked;
       const keyword = document.getElementById('searchNama').value.toLowerCase().trim();
 
+      return cls.studentsMissing.filter(st => {
+        if (hideAllEmpty && st.allEmpty) return false;
+        const matchCol = selectedKolom === 'ALL' || st.missingTasks.some(t => t.col === selectedKolom);
+        const matchName = !keyword || st.nama.toLowerCase().includes(keyword);
+        return matchCol && matchName;
+      });
+    }
+
+    function renderResults() {
+      const selectedKelas = document.getElementById('filterKelas').value;
       const output = document.getElementById('classesOutput');
       output.innerHTML = '';
 
@@ -423,12 +554,7 @@
         if (selectedKelas !== 'ALL' && cls.sheetName !== selectedKelas) return;
         totalKelas++;
 
-        const filteredStudents = cls.studentsMissing.filter(st => {
-          const matchLM = selectedLM === 'ALL' || st.missingLMs.includes(selectedLM);
-          const matchName = !keyword || st.nama.toLowerCase().includes(keyword);
-          return matchLM && matchName;
-        });
-
+        const filteredStudents = getFilteredStudents(cls);
         totalSiswaBelumLengkap += filteredStudents.length;
         totalKosongSemua += filteredStudents.filter(s => s.allEmpty).length;
 
@@ -439,24 +565,46 @@
           ? `<span class="badge-count">${filteredStudents.length} dari ${cls.totalStudents} siswa belum lengkap</span>`
           : `<span class="badge-complete">Semua nilai lengkap</span>`;
 
+        const copyBtnHtml = filteredStudents.length > 0
+          ? `<button class="btn btn-wa no-print" style="padding:5px 11px; font-size:0.8rem;" onclick="copySingleClassWA('${cls.sheetName}')">📋 Copy WA ${cls.sheetName}</button>`
+          : '';
+
         let tableHtml = '';
         if (filteredStudents.length === 0) {
-          tableHtml = `<div class="empty-state">Tidak ada nilai kosong pada filter ini.</div>`;
+          tableHtml = `<div class="empty-state">Tidak ada siswa dengan nilai kosong pada filter ini.</div>`;
         } else {
           const rowsHtml = filteredStudents.map(st => {
-            const tags = st.missingDetails.map(d =>
-              `<span class="tag tag-missing">${d.lm} (Kolom ${d.cols.join(', ')})</span>`
-            ).join('');
-            const statusTag = st.allEmpty
-              ? `<span class="tag tag-out">Kosong Semua (Kemungkinan Keluar)</span>`
-              : `<span style="color:var(--muted); font-size:0.82rem;">Sebagian Kosong</span>`;
+            if (st.allEmpty) {
+              return `
+                <tr>
+                  <td style="width:55px; text-align:center;">${st.no}</td>
+                  <td style="width:230px; font-weight:600;">${st.nama}</td>
+                  <td><span class="tag-out">Seluruh nilai LM 1–4 kosong (Kemungkinan siswa keluar/mutasi)</span></td>
+                  <td style="width:110px;" class="no-print"></td>
+                </tr>
+              `;
+            }
+
+            const listItems = st.missingTasks.map(t => {
+              const linkHtml = t.url
+                ? `<a class="task-link" href="${t.url}" target="_blank">${t.url}</a>`
+                : `<span style="color:var(--muted); font-style:italic;">(Belum ada link)</span>`;
+              return `
+                <li>
+                  <span class="col-badge">${t.lm} - Kolom ${t.col}</span>
+                  <strong>${t.title}:</strong> ${linkHtml}
+                </li>
+              `;
+            }).join('');
 
             return `
               <tr>
-                <td style="width:60px; text-align:center;">${st.no}</td>
-                <td style="font-weight:600;">${st.nama}</td>
-                <td>${tags}</td>
-                <td style="width:220px;">${statusTag}</td>
+                <td style="width:55px; text-align:center;">${st.no}</td>
+                <td style="width:230px; font-weight:600;">${st.nama}</td>
+                <td><ul class="task-list">${listItems}</ul></td>
+                <td style="width:110px; text-align:right;" class="no-print">
+                  <button class="btn btn-wa-outline" style="padding:5px 9px; font-size:0.78rem;" onclick="copySingleStudentWA('${cls.sheetName}', ${st.no})">Copy Siswa</button>
+                </td>
               </tr>
             `;
           }).join('');
@@ -467,8 +615,8 @@
                 <tr>
                   <th style="text-align:center;">No</th>
                   <th>Nama Siswa</th>
-                  <th>Nilai LM & Kolom yang Masih Kosong</th>
-                  <th>Keterangan</th>
+                  <th>Nilai Kosong & Link Tugas</th>
+                  <th class="no-print" style="text-align:right;">Aksi</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
@@ -479,7 +627,10 @@
         section.innerHTML = `
           <div class="class-header">
             <h2>${cls.sheetName}</h2>
-            ${badgeHtml}
+            <div class="class-actions">
+              ${badgeHtml}
+              ${copyBtnHtml}
+            </div>
           </div>
           ${tableHtml}
         `;
@@ -502,54 +653,140 @@
       `;
     }
 
-    function copyTextSummary() {
-      const selectedKelas = document.getElementById('filterKelas').value;
-      const selectedLM = document.getElementById('filterLM').value;
-      const keyword = document.getElementById('searchNama').value.toLowerCase().trim();
+    function formatWhatsAppText(mode, specificClass = null) {
+      const selectedKelasFilter = document.getElementById('filterKelas').value;
+      const lines = [
+        '📢 *REKAP NILAI BELUM LENGKAP & TUGAS SUSULAN*',
+        '_Mata Pelajaran: Informatika_',
+        'Mohon bagi siswa yang namanya tercantum di bawah ini segera mengerjakan tugas sesuai tautan berikut:'
+      ];
 
-      let lines = ['*REKAP NILAI KOSONG SISWA*'];
+      let hasAnyData = false;
+
       parsedData.forEach(cls => {
-        if (selectedKelas !== 'ALL' && cls.sheetName !== selectedKelas) return;
-        const filtered = cls.studentsMissing.filter(st => {
-          const matchLM = selectedLM === 'ALL' || st.missingLMs.includes(selectedLM);
-          const matchName = !keyword || st.nama.toLowerCase().includes(keyword);
-          return matchLM && matchName;
-        });
+        if (specificClass && cls.sheetName !== specificClass) return;
+        if (!specificClass && mode === 'FILTERED' && selectedKelasFilter !== 'ALL' && cls.sheetName !== selectedKelasFilter) return;
 
-        if (filtered.length > 0) {
-          lines.push(`\n*${cls.sheetName}* (${filtered.length} siswa):`);
-          filtered.forEach(st => {
-            const detailStr = st.missingDetails.map(d => `${d.lm} [${d.cols.join(',')}]`).join(', ');
-            lines.push(`${st.no}. ${st.nama} -> Kosong: ${detailStr}`);
+        // Jika mode ALL, ambil semua siswa belum lengkap (tetap hormati opsi sembunyikan siswa kosong semua)
+        const hideAllEmpty = document.getElementById('hideAllEmpty').checked;
+        const students = (mode === 'FILTERED' || specificClass)
+          ? getFilteredStudents(cls)
+          : cls.studentsMissing.filter(st => !(hideAllEmpty && st.allEmpty));
+
+        if (students.length > 0) {
+          hasAnyData = true;
+          const labelKelas = cls.sheetName.replace(/^kelas/i, 'KELAS ');
+          lines.push(`\n━━━━━━━━━━━━━━━━━━━━`);
+          lines.push(`🏫 *${labelKelas.toUpperCase()}* (${students.length} siswa)`);
+          lines.push(`━━━━━━━━━━━━━━━━━━━━`);
+
+          students.forEach((st, idx) => {
+            if (st.allEmpty) {
+              lines.push(`${idx + 1}. ${st.nama} _(Kosong semua kolom)_`);
+            } else {
+              lines.push(`${idx + 1}. *${st.nama}*`);
+              st.missingTasks.forEach(t => {
+                const urlPart = t.url ? `\n      🔗 ${t.url}` : '';
+                lines.push(`   • Belum nilai *${t.lm}* (${t.title})${urlPart}`);
+              });
+            }
           });
         }
       });
 
-      navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        alert('Daftar rekap berhasil disalin ke clipboard! Siap ditempel ke WhatsApp.');
+      if (!hasAnyData) {
+        return 'Tidak ada data siswa dengan nilai kosong pada kriteria yang dipilih.';
+      }
+
+      lines.push('\n_Terima kasih atas perhatian dan kerja samanya._ 🙏');
+      return lines.join('\n');
+    }
+
+    function copyTextToClipboard(text, successMessage) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(successMessage);
+      }).catch(() => {
+        // Fallback jika clipboard API diblokir
+        document.getElementById('waPreviewText').value = text;
+        document.getElementById('waModal').classList.add('show');
       });
+    }
+
+    function handleCopyAction(mode, openPreview) {
+      document.getElementById('copyDropdown').classList.remove('show');
+      const text = formatWhatsAppText(mode);
+      if (openPreview) {
+        document.getElementById('waPreviewText').value = text;
+        document.getElementById('waModal').classList.add('show');
+      } else {
+        copyTextToClipboard(text, '✅ Data seluruh kelas (format WA) berhasil disalin!');
+      }
+    }
+
+    function copySingleClassWA(sheetName) {
+      const text = formatWhatsAppText('FILTERED', sheetName);
+      copyTextToClipboard(text, `✅ Rekap ${sheetName} siap ditempel ke grup WhatsApp!`);
+    }
+
+    function copySingleStudentWA(sheetName, noUrut) {
+      const cls = parsedData.find(c => c.sheetName === sheetName);
+      if (!cls) return;
+      const st = cls.studentsMissing.find(s => s.no === noUrut);
+      if (!st) return;
+
+      const labelKelas = sheetName.replace(/^kelas/i, 'Kelas ');
+      const lines = [
+        `Halo *${st.nama}* (${labelKelas}),`,
+        `Nilai Informatika kamu masih kosong pada bagian berikut:`
+      ];
+      st.missingTasks.forEach(t => {
+        const urlPart = t.url ? `\n🔗 Link tugas: ${t.url}` : '';
+        lines.push(`• *${t.lm}* - ${t.title}${urlPart}`);
+      });
+      lines.push(`\nSegera dikerjakan dan dikumpulkan ya. Terima kasih.`);
+
+      copyTextToClipboard(lines.join('\n'), `✅ Pesan tugas untuk ${st.nama} berhasil disalin!`);
+    }
+
+    function closeWaModal() {
+      document.getElementById('waModal').classList.remove('show');
+    }
+
+    function copyFromModal() {
+      const text = document.getElementById('waPreviewText').value;
+      copyTextToClipboard(text, '✅ Teks dari pratinjau berhasil disalin!');
+      closeWaModal();
     }
 
     function exportToExcel() {
       const wb = XLSX.utils.book_new();
-      const exportRows = [['Kelas', 'No Urut', 'Nama Siswa', 'LM Kosong', 'Detail Kolom Kosong', 'Status']];
+      const exportRows = [['Kelas', 'No Urut', 'Nama Siswa', 'LM', 'Kolom Kosong', 'Nama Tugas', 'Link Tugas', 'Status']];
 
       parsedData.forEach(cls => {
-        cls.studentsMissing.forEach(st => {
-          exportRows.push([
-            cls.sheetName,
-            st.no,
-            st.nama,
-            st.missingLMs.join(', '),
-            st.missingDetails.map(d => `${d.lm}: ${d.cols.join(', ')}`).join(' | '),
-            st.allEmpty ? 'Kosong Semua' : 'Sebagian Kosong'
-          ]);
+        const filtered = getFilteredStudents(cls);
+        filtered.forEach(st => {
+          if (st.allEmpty) {
+            exportRows.push([cls.sheetName, st.no, st.nama, 'Semua', 'C, G, K, L, M, O, P, Q', '-', '-', 'Kosong Semua']);
+          } else {
+            st.missingTasks.forEach(t => {
+              exportRows.push([
+                cls.sheetName,
+                st.no,
+                st.nama,
+                t.lm,
+                t.col,
+                t.title,
+                t.url || '-',
+                'Belum Lengkap'
+              ]);
+            });
+          }
         });
       });
 
       const ws = XLSX.utils.aoa_to_sheet(exportRows);
-      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_Kosong');
-      XLSX.writeFile(wb, 'Rekap_Nilai_Kosong_Per_Kelas.xlsx');
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Tugas_Susulan');
+      XLSX.writeFile(wb, 'Rekap_Nilai_Kosong_Dan_Link_Tugas.xlsx');
     }
   </script>
 </body>
