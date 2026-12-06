@@ -57,6 +57,7 @@
         <option value="score-desc">Urutkan: Nilai tertinggi</option>
         <option value="score-asc">Urutkan: Nilai terendah</option>
       </select>
+      <button class="btn secondary" id="copyBtn" disabled>Copy Nilai</button>
       <button class="btn secondary" id="csvBtn" disabled>Unduh Excel (.xlsx)</button>
     </div>
     <div class="tablewrap">
@@ -70,7 +71,7 @@
 </div>
 <script>
 const fileInput=document.getElementById('file'),loadBtn=document.getElementById('loadBtn'),statusEl=document.getElementById('status');
-const classBox=document.getElementById('classes'),tbody=document.getElementById('tbody'),search=document.getElementById('search'),csvBtn=document.getElementById('csvBtn'),taskFilter=document.getElementById('taskFilter'),sortBy=document.getElementById('sortBy');
+const classBox=document.getElementById('classes'),tbody=document.getElementById('tbody'),search=document.getElementById('search'),csvBtn=document.getElementById('csvBtn'),copyBtn=document.getElementById('copyBtn'),taskFilter=document.getElementById('taskFilter'),sortBy=document.getElementById('sortBy');
 let roster=[],assignments=[],activeClass='',visibleRows=[];
 
 fileInput.addEventListener('change',()=>{
@@ -102,7 +103,7 @@ loadBtn.addEventListener('click',async()=>{
 
     if(!roster.length)throw new Error('Data siswa tidak ditemukan pada sheet Siswa.');
     renderClasses();populateTaskFilter();activeClass='';
-    search.disabled=false;csvBtn.disabled=false;taskFilter.disabled=false;sortBy.disabled=false;
+    search.disabled=false;csvBtn.disabled=false;copyBtn.disabled=false;taskFilter.disabled=false;sortBy.disabled=false;
     statusEl.className='status ok';
     statusEl.textContent=`Data berhasil dimuat: ${roster.length} siswa dan ${assignments.length} entri tugas. Silakan pilih rombel.`;
     renderTable();
@@ -208,6 +209,60 @@ function formatNilai(v){if(v===null||v===undefined||String(v).trim()==='')return
 search.addEventListener('input',renderTable);
 taskFilter.addEventListener('change',renderTable);
 sortBy.addEventListener('change',renderTable);
+
+// Menyalin satu kolom nilai dalam urutan nomor absen.
+// Pencarian dan pilihan pengurutan tampilan sengaja diabaikan agar
+// hasil paste tetap sejajar dengan daftar siswa di Excel/Spreadsheet.
+// Filter judul tugas tetap diterapkan. Baris tanpa nilai dipertahankan sebagai sel kosong.
+copyBtn.addEventListener('click',async()=>{
+  if(!activeClass){
+    statusEl.className='status';
+    statusEl.textContent='Pilih rombel terlebih dahulu sebelum menyalin nilai.';
+    return;
+  }
+
+  const selectedTask=taskFilter.value;
+  const students=roster
+    .filter(s=>s.rombel===activeClass)
+    .sort((a,b)=>compareAttendance(a.no,b.no)||a.originalIndex-b.originalIndex);
+
+  const values=[];
+  students.forEach(student=>{
+    const matched=getAssignmentsForStudent(student);
+    const relevant=selectedTask
+      ? matched.filter(a=>normName(a.judul)===normName(selectedTask))
+      : matched;
+
+    if(!relevant.length){
+      values.push('');
+      return;
+    }
+
+    // Jika satu siswa tercatat pada beberapa kelompok/tugas, setiap nilai
+    // disalin pada baris tersendiri dan tetap berdekatan di urutan absen.
+    relevant.forEach(a=>values.push(a.nilai===null||a.nilai===undefined?'':String(a.nilai).trim()));
+  });
+
+  const textToCopy=values.join('\\n');
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(textToCopy);
+    }else{
+      const temp=document.createElement('textarea');
+      temp.value=textToCopy;
+      temp.style.position='fixed';temp.style.opacity='0';
+      document.body.appendChild(temp);temp.select();
+      const copied=document.execCommand('copy');
+      temp.remove();
+      if(!copied)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');
+    }
+    statusEl.className='status ok';
+    statusEl.textContent=`Berhasil menyalin ${values.length} baris nilai kelas ${activeClass.replace('Kelas ','')}. Silakan paste ke kolom Excel atau Google Spreadsheet.`;
+  }catch(error){
+    statusEl.className='status';
+    statusEl.textContent='Gagal menyalin nilai: '+error.message;
+  }
+});
 
 csvBtn.addEventListener('click',()=>{
   if(!activeClass){statusEl.className='status';statusEl.textContent='Pilih rombel terlebih dahulu sebelum mengekspor.';return;}
