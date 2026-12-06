@@ -226,24 +226,21 @@ copyBtn.addEventListener('click',async()=>{
     .filter(s=>s.rombel===activeClass)
     .sort((a,b)=>compareAttendance(a.no,b.no)||a.originalIndex-b.originalIndex);
 
-  const values=[];
-  students.forEach(student=>{
+  // Tepat satu sel untuk setiap siswa. Jika ada beberapa entri tugas,
+  // gunakan entri pertama sesuai urutan baris pada sheet Kelompok.
+  // Untuk menyalin nilai tugas tertentu, pilih judul tugas terlebih dahulu.
+  const values=students.map(student=>{
     const matched=getAssignmentsForStudent(student);
     const relevant=selectedTask
       ? matched.filter(a=>normName(a.judul)===normName(selectedTask))
       : matched;
-
-    if(!relevant.length){
-      values.push('');
-      return;
-    }
-
-    // Jika satu siswa tercatat pada beberapa kelompok/tugas, setiap nilai
-    // disalin pada baris tersendiri dan tetap berdekatan di urutan absen.
-    relevant.forEach(a=>values.push(a.nilai===null||a.nilai===undefined?'':String(a.nilai).trim()));
+    const chosen=relevant[0];
+    return chosen&&chosen.nilai!==null&&chosen.nilai!==undefined
+      ? String(chosen.nilai).trim()
+      : '';
   });
 
-  const textToCopy=values.join('\\n');
+  const textToCopy=values.join('\r\n');
   try{
     if(navigator.clipboard&&window.isSecureContext){
       await navigator.clipboard.writeText(textToCopy);
@@ -257,7 +254,7 @@ copyBtn.addEventListener('click',async()=>{
       if(!copied)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');
     }
     statusEl.className='status ok';
-    statusEl.textContent=`Berhasil menyalin ${values.length} baris nilai kelas ${activeClass.replace('Kelas ','')}. Silakan paste ke kolom Excel atau Google Spreadsheet.`;
+    statusEl.textContent=`Berhasil menyalin ${values.length} sel (1 sel per siswa) kelas ${activeClass.replace('Kelas ','')}, sesuai nomor absen. Silakan paste mulai dari baris siswa pertama.`;
   }catch(error){
     statusEl.className='status';
     statusEl.textContent='Gagal menyalin nilai: '+error.message;
