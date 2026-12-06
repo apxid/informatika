@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekap Nilai Kosong Siswa per Kelas</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-light: #dbeafe;
+      --accent: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1150px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 24px 28px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(30, 64, 175, 0.15);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .upload-area {
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .upload-area:hover, .upload-area.dragover {
+      border-color: var(--primary);
+      background: #dbeafe;
+    }
+    .upload-area input { display: none; }
+    .upload-btn {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .config-item label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .config-item input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    select, .search-input {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: white;
+    }
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: #15803d; color: white; }
+    .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-box .label { font-size: 0.8rem; color: var(--muted); }
+    .stat-box .value { font-size: 1.4rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
+
+    .class-section {
+      margin-bottom: 24px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: white;
+    }
+    .class-header {
+      background: #f1f5f9;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .class-header h2 { margin: 0; font-size: 1.1rem; color: #0f172a; }
+    .badge-count {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge-complete {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); font-size: 0.82rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin: 2px 4px 2px 0;
+    }
+    .tag-missing { background: var(--danger-bg); color: var(--danger-text); }
+    .tag-out { background: #e2e8f0; color: #334155; }
+    .empty-state { text-align: center; padding: 30px; color: var(--muted); }
+    .hidden { display: none; }
+
+    @media print {
+      body { padding: 0; background: white; }
+      .no-print { display: none !important; }
+      .class-section { break-inside: avoid; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Rekap Siswa dengan Nilai Kosong per Kelas</h1>
+      <p>Unggah file Excel daftar nilai (Kelas9A – Kelas9I) untuk mendeteksi otomatis nilai LM 1 s.d. LM 4 yang belum terisi.</p>
+    </header>
+
+    <div class="card no-print">
+      <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size: 2rem;">📊</div>
+        <div style="font-weight: 600; margin-top: 6px;">Klik untuk memilih file Excel (.xlsx / .xls) atau seret file ke sini</div>
+        <div style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;" id="fileNameLabel">Belum ada file dipilih</div>
+        <span class="upload-btn">Pilih File Excel</span>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" />
+      </div>
+
+      <div class="config-grid">
+        <div class="config-item">
+          <label>Kolom LM 1</label>
+          <input type="text" id="colLM1" value="C" />
+        </div>
+        <div class="config-item">
+          <label>Kolom LM 2</label>
+          <input type="text" id="colLM2" value="G" />
+        </div>
+        <div class="config-item">
+          <label>Kolom LM 3 (pisahkan koma)</label>
+          <input type="text" id="colLM3" value="K, L, M" />
+        </div>
+        <div class="config-item">
+          <label>Kolom LM 4 (pisahkan koma)</label>
+          <input type="text" id="colLM4" value="O, P, I" />
+        </div>
+        <div class="config-item" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-outline" style="width:100%;" onclick="reprocessData()">Terapkan Perubahan Kolom</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultContainer" class="hidden">
+      <div class="summary-bar" id="summaryBar"></div>
+
+      <div class="card no-print" style="padding: 14px 18px;">
+        <div class="controls" style="margin-bottom:0;">
+          <div class="filter-group">
+            <select id="filterKelas" onchange="renderResults()">
+              <option value="ALL">Semua Kelas</option>
+            </select>
+            <select id="filterLM" onchange="renderResults()">
+              <option value="ALL">Semua LM Kosong</option>
+              <option value="LM 1">Kosong di LM 1</option>
+              <option value="LM 2">Kosong di LM 2</option>
+              <option value="LM 3">Kosong di LM 3</option>
+              <option value="LM 4">Kosong di LM 4</option>
+            </select>
+            <input type="text" id="searchNama" class="search-input" placeholder="Cari nama siswa..." oninput="renderResults()" />
+          </div>
+          <div class="filter-group">
+            <button class="btn btn-outline" onclick="copyTextSummary()">Salin Teks (WhatsApp)</button>
+            <button class="btn btn-success" onclick="exportToExcel()">Download Rekap Excel</button>
+            <button class="btn btn-primary" onclick="window.print()">Cetak / PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="classesOutput"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentWorkbook = null;
+    let parsedData = [];
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    function parseColList(str) {
+      return str.split(',')
+        .map(s => s.trim().toUpperCase())
+        .filter(s => /^[A-Z]+$/.test(s));
+    }
+
+    function colLetterToIndex(letter) {
+      let col = 0;
+      for (let i = 0; i < letter.length; i++) {
+        col = col * 26 + (letter.charCodeAt(i) - 64);
+      }
+      return col - 1;
+    }
+
+    function handleFile(file) {
+      document.getElementById('fileNameLabel').textContent = `File terpilih: ${file.name}`;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        currentWorkbook = XLSX.read(data, { type: 'array' });
+        reprocessData();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function reprocessData() {
+      if (!currentWorkbook) return;
+
+      const lmConfig = [
+        { name: 'LM 1', cols: parseColList(document.getElementById('colLM1').value) },
+        { name: 'LM 2', cols: parseColList(document.getElementById('colLM2').value) },
+        { name: 'LM 3', cols: parseColList(document.getElementById('colLM3').value) },
+        { name: 'LM 4', cols: parseColList(document.getElementById('colLM4').value) }
+      ];
+
+      parsedData = [];
+      const kelasSelect = document.getElementById('filterKelas');
+      kelasSelect.innerHTML = '<option value="ALL">Semua Kelas</option>';
+
+      currentWorkbook.SheetNames.forEach(sheetName => {
+        if (!sheetName.toLowerCase().startsWith('kelas')) return;
+
+        const sheet = currentWorkbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null });
+        const studentsMissing = [];
+        let totalActiveStudents = 0;
+
+        // Data siswa mulai baris index 9 (Baris 10 di Excel)
+        for (let r = 9; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+
+          const noUrut = row[0];
+          const nama = row[1];
+
+          // Berhenti atau lewati jika bukan baris siswa (misal bagian tanda tangan di bawah)
+          if (typeof noUrut !== 'number' || !nama || String(nama).trim() === '') continue;
+
+          totalActiveStudents++;
+          const missingDetails = [];
+          const missingLMs = new Set();
+          let allEmpty = true;
+
+          lmConfig.forEach(lm => {
+            const emptyCols = [];
+            lm.cols.forEach(colLetter => {
+              const idx = colLetterToIndex(colLetter);
+              const val = row[idx];
+              const isEmpty = (val === null || val === undefined || String(val).trim() === '');
+              if (isEmpty) {
+                emptyCols.push(colLetter);
+              } else {
+                allEmpty = false;
+              }
+            });
+
+            if (emptyCols.length > 0) {
+              missingLMs.add(lm.name);
+              missingDetails.push({
+                lm: lm.name,
+                cols: emptyCols
+              });
+            }
+          });
+
+          if (missingDetails.length > 0) {
+            studentsMissing.push({
+              kelas: sheetName,
+              no: noUrut,
+              nama: String(nama).trim(),
+              missingDetails,
+              missingLMs: Array.from(missingLMs),
+              allEmpty
+            });
+          }
+        }
+
+        parsedData.push({
+          sheetName,
+          totalStudents: totalActiveStudents,
+          studentsMissing
+        });
+
+        const opt = document.createElement('option');
+        opt.value = sheetName;
+        opt.textContent = `${sheetName} (${studentsMissing.length} siswa)`;
+        kelasSelect.appendChild(opt);
+      });
+
+      document.getElementById('resultContainer').classList.remove('hidden');
+      renderResults();
+    }
+
+    function renderResults() {
+      const selectedKelas = document.getElementById('filterKelas').value;
+      const selectedLM = document.getElementById('filterLM').value;
+      const keyword = document.getElementById('searchNama').value.toLowerCase().trim();
+
+      const output = document.getElementById('classesOutput');
+      output.innerHTML = '';
+
+      let totalKelas = 0;
+      let totalSiswaBelumLengkap = 0;
+      let totalKosongSemua = 0;
+
+      parsedData.forEach(cls => {
+        if (selectedKelas !== 'ALL' && cls.sheetName !== selectedKelas) return;
+        totalKelas++;
+
+        const filteredStudents = cls.studentsMissing.filter(st => {
+          const matchLM = selectedLM === 'ALL' || st.missingLMs.includes(selectedLM);
+          const matchName = !keyword || st.nama.toLowerCase().includes(keyword);
+          return matchLM && matchName;
+        });
+
+        totalSiswaBelumLengkap += filteredStudents.length;
+        totalKosongSemua += filteredStudents.filter(s => s.allEmpty).length;
+
+        const section = document.createElement('div');
+        section.className = 'class-section';
+
+        const badgeHtml = filteredStudents.length > 0
+          ? `<span class="badge-count">${filteredStudents.length} dari ${cls.totalStudents} siswa belum lengkap</span>`
+          : `<span class="badge-complete">Semua nilai lengkap</span>`;
+
+        let tableHtml = '';
+        if (filteredStudents.length === 0) {
+          tableHtml = `<div class="empty-state">Tidak ada nilai kosong pada filter ini.</div>`;
+        } else {
+          const rowsHtml = filteredStudents.map(st => {
+            const tags = st.missingDetails.map(d =>
+              `<span class="tag tag-missing">${d.lm} (Kolom ${d.cols.join(', ')})</span>`
+            ).join('');
+            const statusTag = st.allEmpty
+              ? `<span class="tag tag-out">Kosong Semua (Kemungkinan Keluar)</span>`
+              : `<span style="color:var(--muted); font-size:0.82rem;">Sebagian Kosong</span>`;
+
+            return `
+              <tr>
+                <td style="width:60px; text-align:center;">${st.no}</td>
+                <td style="font-weight:600;">${st.nama}</td>
+                <td>${tags}</td>
+                <td style="width:220px;">${statusTag}</td>
+              </tr>
+            `;
+          }).join('');
+
+          tableHtml = `
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:center;">No</th>
+                  <th>Nama Siswa</th>
+                  <th>Nilai LM & Kolom yang Masih Kosong</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+        }
+
+        section.innerHTML = `
+          <div class="class-header">
+            <h2>${cls.sheetName}</h2>
+            ${badgeHtml}
+          </div>
+          ${tableHtml}
+        `;
+        output.appendChild(section);
+      });
+
+      document.getElementById('summaryBar').innerHTML = `
+        <div class="stat-box">
+          <div class="label">Jumlah Kelas Ditampilkan</div>
+          <div class="value">${totalKelas}</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Siswa Nilai Belum Lengkap</div>
+          <div class="value" style="color:#dc2626;">${totalSiswaBelumLengkap}</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Kosong Semua Kolom</div>
+          <div class="value" style="color:#475569;">${totalKosongSemua}</div>
+        </div>
+      `;
+    }
+
+    function copyTextSummary() {
+      const selectedKelas = document.getElementById('filterKelas').value;
+      const selectedLM = document.getElementById('filterLM').value;
+      const keyword = document.getElementById('searchNama').value.toLowerCase().trim();
+
+      let lines = ['*REKAP NILAI KOSONG SISWA*'];
+      parsedData.forEach(cls => {
+        if (selectedKelas !== 'ALL' && cls.sheetName !== selectedKelas) return;
+        const filtered = cls.studentsMissing.filter(st => {
+          const matchLM = selectedLM === 'ALL' || st.missingLMs.includes(selectedLM);
+          const matchName = !keyword || st.nama.toLowerCase().includes(keyword);
+          return matchLM && matchName;
+        });
+
+        if (filtered.length > 0) {
+          lines.push(`\n*${cls.sheetName}* (${filtered.length} siswa):`);
+          filtered.forEach(st => {
+            const detailStr = st.missingDetails.map(d => `${d.lm} [${d.cols.join(',')}]`).join(', ');
+            lines.push(`${st.no}. ${st.nama} -> Kosong: ${detailStr}`);
+          });
+        }
+      });
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        alert('Daftar rekap berhasil disalin ke clipboard! Siap ditempel ke WhatsApp.');
+      });
+    }
+
+    function exportToExcel() {
+      const wb = XLSX.utils.book_new();
+      const exportRows = [['Kelas', 'No Urut', 'Nama Siswa', 'LM Kosong', 'Detail Kolom Kosong', 'Status']];
+
+      parsedData.forEach(cls => {
+        cls.studentsMissing.forEach(st => {
+          exportRows.push([
+            cls.sheetName,
+            st.no,
+            st.nama,
+            st.missingLMs.join(', '),
+            st.missingDetails.map(d => `${d.lm}: ${d.cols.join(', ')}`).join(' | '),
+            st.allEmpty ? 'Kosong Semua' : 'Sebagian Kosong'
+          ]);
+        });
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(exportRows);
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_Kosong');
+      XLSX.writeFile(wb, 'Rekap_Nilai_Kosong_Per_Kelas.xlsx');
+    }
+  </script>
+</body>
+</html>
