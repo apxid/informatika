@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Penilaian Informatika - Kelas 9</title>
+    <!-- Google Fonts: Plus Jakarta Sans untuk tampilan modern dan bersih -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --alert-bg: #fff1f2;
+            --alert-border: #fecdd3;
+            --alert-text: #be123c;
+            --alert-btn: #e11d48;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+            --shadow-hover: 0 10px 15px -3px rgba(37, 99, 235, 0.12), 0 4px 6px -4px rgba(37, 99, 235, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Section */
+        header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            color: white;
+            padding: 2rem 1.25rem 3.5rem;
+            text-align: center;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .header-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(4px);
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        header h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            letter-spacing: -0.02em;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            color: #dbeafe;
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        /* Main Container */
+        main {
+            max-width: 960px;
+            width: 100%;
+            margin: -2rem auto 2rem;
+            padding: 0 1.25rem;
+            flex: 1;
+        }
+
+        /* Highlight Card (Belum Lengkap) */
+        .alert-card {
+            background-color: var(--alert-bg);
+            border: 1.5px solid var(--alert-border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            text-decoration: none;
+            color: var(--text-main);
+            box-shadow: var(--shadow-md);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .alert-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(225, 29, 72, 0.15);
+        }
+
+        .alert-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .alert-icon {
+            width: 48px;
+            height: 48px;
+            background-color: #ffe4e6;
+            color: var(--alert-btn);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+        }
+
+        .alert-text h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--alert-text);
+            margin-bottom: 0.15rem;
+        }
+
+        .alert-text p {
+            font-size: 0.85rem;
+            color: #881337;
+        }
+
+        .alert-action {
+            background-color: var(--alert-btn);
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        /* Section Title */
+        .section-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            padding-left: 0.25rem;
+        }
+
+        /* Grid Layout for Chapters */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        /* Tablet & Desktop Grid */
+        @media (min-width: 640px) {
+            header h1 {
+                font-size: 2rem;
+            }
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.25rem;
+            }
+        }
+
+        @media (min-width: 900px) {
+            .grid-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* Chapter Cards */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.35rem;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: #93c5fd;
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card:active {
+            transform: scale(0.98);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .bab-tag {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.3rem 0.75rem;
+            border-radius: 8px;
+            background-color: #eff6ff;
+            color: var(--primary);
+        }
+
+        .card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        /* Color Variations per Card */
+        .icon-blue { background: #eff6ff; color: #2563eb; }
+        .icon-indigo { background: #eef2ff; color: #4f46e5; }
+        .icon-emerald { background: #ecfdf5; color: #059669; }
+        .icon-amber { background: #fffbeb; color: #d97706; }
+        .icon-purple { background: #f3e8ff; color: #7e22ce; }
+
+        .card-body h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            color: var(--text-main);
+        }
+
+        .card-body p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 1.25rem;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 0.85rem;
+            border-top: 1px solid #f1f5f9;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .card:hover .card-footer i {
+            transform: translateX(4px);
+        }
+
+        .card-footer i {
+            transition: transform 0.2s ease;
+        }
+
+        /* Mobile Adjustment for Alert Card */
+        @media (max-width: 540px) {
+            .alert-card {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .alert-action {
+                justify-content: center;
+                padding: 0.75rem;
+            }
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.825rem;
+            border-top: 1px solid var(--border-color);
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-badge">Informatika • Kelas IX</div>
+        <h1>Dashboard Penilaian</h1>
+        <p>Pusat akses rekap nilai, pengumpulan tugas praktik, dan pemantauan ketuntasan belajar siswa.</p>
+    </header>
+
+    <main>
+        <!-- Kartu Prioritas: Daftar Siswa Nilai Belum Lengkap -->
+        <a href="https://apxid.github.io/informatika/snilai/belum_lengkap" class="alert-card">
+            <div class="alert-content">
+                <div class="alert-icon">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="alert-text">
+                    <h2>Daftar Siswa Nilai Belum Lengkap</h2>
+                    <p>Cek status tanggungan tugas dan nilai yang belum masuk segera.</p>
+                </div>
+            </div>
+            <div class="alert-action">
+                <span>Cek Daftar</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+        </a>
+
+        <div class="section-label">Daftar Penilaian Per Bab</div>
+
+        <div class="grid-container">
+            <!-- Bab 1 -->
+            <a href="https://apxid.github.io/informatika/snilai/bab1" class="card">
+                <div>
+                    <div class="card-header">
+                        <span class="bab-tag">BAB 1</span>
+                        <div class="card-icon icon-blue">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Simpatik SNILAI</h3>
+                        <p>Rekapitulasi nilai dan evaluasi pembelajaran materi Bab 1.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span>Buka Halaman</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </a>
+
+            <!-- Bab 2 -->
+            <a href="https://apxid.github.io/informatika/snilai/tp" class="card">
+                <div>
+                    <div class="card-header">
+                        <span class="bab-tag">BAB 2</span>
+                        <div class="card-icon icon-indigo">
+                            <i class="fa-solid fa-bullseye"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Simpatik (Tujuan Pembelajaran)</h3>
+                        <p>Cek capaian nilai berdasarkan Tujuan Pembelajaran (TP) Bab 2.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span>Buka Halaman</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </a>
+
+            <!-- Bab 3 -->
+            <a href="https://apxid.github.io/informatika/snilai/praktik" class="card">
+                <div>
+                    <div class="card-header">
+                        <span class="bab-tag">BAB 3</span>
+                        <div class="card-icon icon-emerald">
+                            <i class="fa-solid fa-blog"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Rancangan Artikel & Link Blog</h3>
+                        <p>Penilaian praktik pembuatan rancangan artikel dan publikasi blog.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span>Buka Halaman</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </a>
+
+            <!-- Bab 4 -->
+            <a href="https://apxid.github.io/informatika/snilai/tugas_kelompok" class="card">
+                <div>
+                    <div class="card-header">
+                        <span class="bab-tag">BAB 4</span>
+                        <div class="card-icon icon-amber">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Tugas Kelompok</h3>
+                        <p>Akses tautan dan hasil penilaian kolaborasi tugas kelompok Bab 4.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span>Buka Halaman</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </a>
+
+            <!-- Bab 5 -->
+            <a href="https://apxid.github.io/informatika/snilai/tugas_individu" class="card">
+                <div>
+                    <div class="card-header">
+                        <span class="bab-tag">BAB 5</span>
+                        <div class="card-icon icon-purple">
+                            <i class="fa-solid fa-user-check"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Tugas Individu</h3>
+                        <p>Akses tautan dan rekap penilaian tugas mandiri siswa Bab 5.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span>Buka Halaman</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </a>
+        </div>
+    </main>
+
+    <footer>
+        Portal Penilaian Informatika Kelas IX • SMP Negeri 1 Moga
+    </footer>
+
+</body>
+</html>
