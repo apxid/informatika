@@ -50,8 +50,6 @@
       <input id="search" type="search" placeholder="Cari nama siswa..." disabled>
       <select id="taskFilter" disabled aria-label="Filter judul tugas" style="flex:1;min-width:210px;border:1px solid #dbe3ef;border-radius:12px;padding:12px 13px;font:inherit;background:white">
         <option value="">Semua judul tugas</option>
-        <option value="Rancangan Konten Artikel Blog">Rancangan Konten Artikel Blog</option>
-        <option value="Link Artikel Blog">Link Artikel Blog</option>
       </select>
       <select id="sortBy" disabled aria-label="Urutkan hasil" style="min-width:210px;border:1px solid #dbe3ef;border-radius:12px;padding:12px 13px;font:inherit;background:white">
         <option value="roster">Urutan nomor absen</option>
@@ -103,7 +101,7 @@ loadBtn.addEventListener('click',async()=>{
       .map((r,i)=>({anggota:String(r[3]),rombel:normalizeClass(r[2]),judul:String(r[4]||'').trim(),nilai:r[8],row:i+2}));
 
     if(!roster.length)throw new Error('Data siswa tidak ditemukan pada sheet Siswa.');
-    renderClasses();activeClass='';
+    renderClasses();populateTaskFilter();activeClass='';
     search.disabled=false;csvBtn.disabled=false;taskFilter.disabled=false;sortBy.disabled=false;
     statusEl.className='status ok';
     statusEl.textContent=`Data berhasil dimuat: ${roster.length} siswa dan ${assignments.length} entri tugas. Silakan pilih rombel.`;
@@ -139,11 +137,28 @@ function renderClasses(){
     classBox.appendChild(b);
   });
 }
+// Anggota pada kolom D dapat berupa daftar bernomor yang dipisahkan
+// baris baru ATAU ditulis menyambung dalam satu baris.
+function parseMembers(value){
+  const parts=String(value??'').split(/\r?\n|(?<=\S)\s+(?=\d+\s*[.)-]\s*)|[,;]+/);
+  return parts.map(part=>part.replace(/^\s*\d+\s*[.)-]\s*/,'').trim()).filter(Boolean);
+}
+function populateTaskFilter(){
+  const current=taskFilter.value;
+  const titles=[...new Set(assignments.map(a=>a.judul).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+  taskFilter.innerHTML='<option value="">Semua judul tugas</option>';
+  titles.forEach(title=>{
+    const option=document.createElement('option');
+    option.value=title;option.textContent=title;taskFilter.appendChild(option);
+  });
+  if(titles.includes(current))taskFilter.value=current;
+}
 function getAssignmentsForStudent(student){
   const key=normName(student.nama);
   return assignments.filter(a=>{
     if(a.rombel&&student.rombel&&a.rombel!==student.rombel)return false;
-    return a.anggota.split(',').map(x=>x.trim()).filter(Boolean).some(n=>normName(n)===key);
+    return parseMembers(a.anggota).some(n=>normName(n)===key);
   }).sort((a,b)=>(a.row||0)-(b.row||0));
 }
 function makeRows(){
@@ -206,7 +221,7 @@ csvBtn.addEventListener('click',()=>{
     const relevant=selectedTask?matched.filter(a=>normName(a.judul)===normName(selectedTask)):matched;
     const tugas=[...new Set(relevant.map(a=>String(a.judul||'').trim()).filter(Boolean))];
     const nilai=relevant.map(a=>a.nilai).filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
-    return {nama:s.nama,rombel:s.rombel,tugas,nilai};
+    return {noAbsen:s.no,nama:s.nama,rombel:s.rombel,tugas,nilai};
   });
   const maxNilai=Math.max(1,...grouped.map(g=>g.nilai.length));
   const headers=['No. Absen','Nama','Rombel','Judul Tugas','Nilai'];
