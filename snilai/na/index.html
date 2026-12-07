@@ -153,6 +153,11 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
 .test-url-box{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#f8fafc}
 .test-url-box summary{cursor:pointer;font-weight:600;color:var(--brand);padding:2px 0}
 .test-url-box .muted{font-size:.82rem}
+.suggest-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 10px;padding:8px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:8px}
+.suggest-note{font-size:.82rem;line-height:1.4;flex:1;min-width:240px}
+.suggest-note .sugg-swatch{display:inline-block;background:#fffbeb;border:1px solid #f59e0b;color:#b45309;padding:0 6px;border-radius:4px;font-weight:600}
+.grade-table input.suggested{background:#fffbeb !important;border-color:#f59e0b !important;color:#b45309;font-weight:600}
+.grade-table input.suggested:focus{outline:2px solid #f59e0b}
 </style>
 </head>
 <body>
@@ -240,6 +245,11 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
       <div>Tip: kolom <span style="background:var(--edit);border:1px solid var(--edit-border);padding:0 6px;border-radius:4px">Smt5</span> &amp;
         <span style="background:var(--edit);border:1px solid var(--edit-border);padding:0 6px;border-radius:4px">Smt6</span> dapat diisi. Smt1–4 hanya tampilan.</div>
     </div>
+    <div class="suggest-bar">
+      <button class="btn" onclick="suggestGrades()">🔮 Sarankan Smt5 &amp; Smt6</button>
+      <button class="btn secondary" onclick="clearSuggested()">🧹 Hapus saran</button>
+      <span class="suggest-note muted">Saran dihitung dari <strong>tren regresi linear Smt1–4</strong>, dibulatkan, batas 0–100. Sel <span class="sugg-swatch">kuning</span> = saran otomatis — periksa &amp; sesuaikan bila perlu. Hanya mengisi sel yang masih kosong.</span>
+    </div>
     <div class="table-scroll" id="tableWrap"></div>
     <div class="btn-row">
       <button class="btn success" onclick="saveGrades()">💾 SIMPAN</button>
@@ -256,6 +266,7 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
         <li>Klik <strong>PROSES</strong>. Aplikasi membaca seluruh kelas yang ditemukan.</li>
         <li>Pilih <strong>Kelas</strong> dan <strong>Mata Pelajaran</strong>, lalu klik <strong>TAMPILKAN TABEL</strong>.</li>
         <li>Tabel menampilkan nilai Smt1–Smt6. <strong>Smt5 dan Smt6</strong> dapat diisi (sesuai kebutuhan input semester berjalan).</li>
+        <li>(Opsional) Klik <strong>🔮 Sarankan Smt5 &amp; Smt6</strong> untuk mengisi otomatis sel kosong berdasarkan <strong>tren regresi linear Smt1–4</strong>. Sel saran berwarna <span class="sugg-swatch">kuning</span> — periksa &amp; sesuaikan bila perlu; klik <strong>🧹 Hapus saran</strong> untuk membuang saran yang belum diedit.</li>
         <li>(Opsional) Atur <strong>Tujuan Pembelajaran (TP)</strong> dan tandai TP per siswa sebagai <strong>TR</strong> (perlu peningkatan) atau <strong>OP</strong> (optimal).</li>
         <li>Klik <strong>SIMPAN</strong>, lalu <strong>DOWNLOAD EXCEL</strong>. File <code>f_nilai_ KELAS .. _Mapel.xlsx</code> mengikuti format import rapor terlampir.</li>
       </ol>
@@ -914,8 +925,8 @@ function renderTable() {
         <td class="num-cell">${fmtGrade(g[1])}</td>
         <td class="num-cell">${fmtGrade(g[2])}</td>
         <td class="num-cell">${fmtGrade(g[3])}</td>
-        <td class="num-cell"><input type="number" min="0" max="100" step="1" value="${s5}" data-student="${i}" data-field="smt5" oninput="onGradeInput(this)"></td>
-        <td class="num-cell"><input type="number" min="0" max="100" step="1" value="${s6}" data-student="${i}" data-field="smt6" oninput="onGradeInput(this)"></td>
+        <td class="num-cell"><input type="number" min="0" max="100" step="1" value="${s5}" class="${sg.smt5Suggested ? 'suggested' : ''}" data-student="${i}" data-field="smt5" oninput="onGradeInput(this)"></td>
+        <td class="num-cell"><input type="number" min="0" max="100" step="1" value="${s6}" class="${sg.smt6Suggested ? 'suggested' : ''}" data-student="${i}" data-field="smt6" oninput="onGradeInput(this)"></td>
         <td class="num-cell rerata">${rerataStr}</td>
         ${tpCells}
         <td class="num-cell tr-count">${trCount}</td>
@@ -934,6 +945,11 @@ function onGradeInput(input) {
   const saved = savedGrades[getKey()];
   if (!saved.students[i]) saved.students[i] = { smt5: '', smt6: '', tp: [] };
   saved.students[i][field] = input.value;
+  // Edit manual oleh guru → hilangkan tanda "saran otomatis" pada sel ini.
+  if (input.classList.contains('suggested')) {
+    input.classList.remove('suggested');
+    saved.students[i][field + 'Suggested'] = false;
+  }
   const row = input.closest('tr');
   const cd = classData[currentClass];
   const subj = cd.subjects[currentSubjectIdx];
@@ -973,6 +989,86 @@ function updateSummary() {
   });
   document.getElementById('summary').innerHTML =
     `Smt5 terisi: <strong>${filled5}/${total}</strong> &nbsp;•&nbsp; Smt6 terisi: <strong>${filled6}/${total}</strong>`;
+}
+
+/* ---------- Saran nilai Smt5 & Smt6 (forecast dari tren Smt1–4) ---------- */
+function isReal(v) { return v !== null && v !== '' && !isNaN(+v); }
+function isEmpty(x) { return x == null || x === ''; }
+
+/* Regresi linear least-squares pada titik {x,y}. Mengembalikan {m,b} atau null.
+   - 0 titik → null (tidak ada saran)
+   - 1 titik  → garis datar pada nilai itu (m=0, b=nilai) */
+function fitLine(pts) {
+  const valid = pts.filter(p => isReal(p.y));
+  if (valid.length === 0) return null;
+  if (valid.length === 1) return { m: 0, b: +valid[0].y };
+  const N = valid.length;
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (const p of valid) { sx += p.x; sy += +p.y; sxy += p.x * (+p.y); sxx += p.x * p.x; }
+  const denom = N * sxx - sx * sx;
+  const m = denom === 0 ? 0 : (N * sxy - sx * sy) / denom;
+  const b = (sy - m * sx) / N;
+  return { m, b };
+}
+
+function predict(line, x) {
+  if (!line) return null;
+  let v = Math.round(line.m * x + line.b);
+  if (v < 0) v = 0;
+  if (v > 100) v = 100;
+  return v;
+}
+
+function suggestGrades() {
+  if (currentClass == null) { toast('Tampilkan tabel kelas & mapel dulu.', 'warn'); return; }
+  const cd = classData[currentClass];
+  const subj = cd.subjects[currentSubjectIdx];
+  const saved = savedGrades[getKey()];
+  let filled = 0, considered = 0;
+  cd.students.forEach((st, i) => {
+    const g = st.subjects[subj.col] || [null, null, null, null, null, null];
+    if (!saved.students[i]) saved.students[i] = { smt5: '', smt6: '', tp: [] };
+    const sg = saved.students[i];
+    // Titik data nyata dari Smt1–4 (x = 1..4)
+    const realPts = [];
+    for (let s = 0; s < 4; s++) if (isReal(g[s])) { realPts.push({ x: s + 1, y: +g[s] }); considered++; }
+    // Smt5: diisi hanya bila masih kosong. Pakai tren Smt1–4.
+    if (isEmpty(sg.smt5)) {
+      const v = predict(fitLine(realPts), 5);
+      if (v !== null) { sg.smt5 = String(v); sg.smt5Suggested = true; filled++; }
+    }
+    // Smt6: diisi hanya bila masih kosong. Tren Smt1–4 + Smt5 bila Smt5 nyata
+    // (bukan saran) — agar saran tidak memberi umpan balik pada dirinya sendiri.
+    if (isEmpty(sg.smt6)) {
+      const pts6 = realPts.slice();
+      if (isReal(sg.smt5) && !sg.smt5Suggested) pts6.push({ x: 5, y: +sg.smt5 });
+      const v = predict(fitLine(pts6), 6);
+      if (v !== null) { sg.smt6 = String(v); sg.smt6Suggested = true; filled++; }
+    }
+  });
+  renderTable();
+  updateSummary();
+  if (filled === 0) {
+    toast(considered === 0
+      ? 'Tidak ada data Smt1–4 untuk dijadikan dasar saran.'
+      : 'Semua sel Smt5 & Smt6 sudah terisi — tidak ada yang perlu disarankan.', 'warn');
+  } else {
+    toast(`Saran terisi untuk ${filled} sel (tren regresi Smt1–4). Sel kuning = saran — periksa & sesuaikan.`, 'ok');
+  }
+}
+
+function clearSuggested() {
+  if (currentClass == null) return;
+  const saved = savedGrades[getKey()];
+  let cleared = 0;
+  Object.keys(saved.students).forEach(i => {
+    const sg = saved.students[i];
+    if (sg.smt5Suggested) { sg.smt5 = ''; sg.smt5Suggested = false; cleared++; }
+    if (sg.smt6Suggested) { sg.smt6 = ''; sg.smt6Suggested = false; cleared++; }
+  });
+  renderTable();
+  updateSummary();
+  toast(cleared ? `${cleared} sel saran dihapus.` : 'Tidak ada sel saran untuk dihapus.', 'info');
 }
 
 /* ---------- SIMPAN ---------- */

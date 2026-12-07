@@ -92,6 +92,19 @@ Karena memakai **pemindaian langsung ke GitHub Pages** (bukan GitHub API), tidak
 - **File leger tidak diubah** oleh aplikasi — hanya dibaca. Nilai Smt5/Smt6 yang Anda input hanya tersimpan di memori browser dan ikut diekspor ke file Excel hasil unduhan.
 - **Cache GitHub Pages:** setelah upload, bila perubahan belum muncul, lakukan hard-refresh (Ctrl+Shift+R) atau tunggu 1–2 menit. GitHub Pages kadang butuh waktu untuk propagasi.
 
+## Saran nilai otomatis untuk Smt5 & Smt6
+
+Pada Langkah 3 (tabel), tersedia tombol **🔮 Sarankan Smt5 & Smt6**. Klik untuk mengisi otomatis sel Smt5/Smt6 yang masih kosong berdasarkan **tren nilai Smt1–4** siswa (regresi linear / least-squares), dibulatkan ke bilangan bulat, dibatasi 0–100.
+
+- **Sel saran berwarna kuning** agar mudah dibedakan dari nilai yang Anda ketik manual.
+- **Saran hanya mengisi sel kosong** — tidak menimpa nilai yang sudah Anda isi.
+- **Saat Anda mengedit sel saran**, warna kuning hilang otomatis (dianggap sudah ditinjau).
+- **Smt6 mempertimbangkan Smt5 nyata** (yang Anda ketik manual), bukan saran — agar tidak ada umpan balik ganda.
+- Tombol **🧹 Hapus saran** membuang semua sel saran yang belum diedit (sel manual tetap).
+- Saran ini **hanya perkiraan statistik dari tren**, bukan nilai final. Tetap periksa dan sesuaikan dengan penilaian profesional Anda sebelum SIMPAN & DOWNLOAD.
+
+Contoh: siswa dengan nilai Smt1–4 = [82, 88, 84, 84] → saran Smt5 = 85, Smt6 = 85. Siswa [78, 82, 81, 91] (tren naik) → saran Smt5 = 93, Smt6 = 96.
+
 ## Verifikasi cepat setelah upload
 
 Buka `https://apxid.github.io/informatika/snilai/assets/f_legersemua_KELAS%209A.xlsx` langsung di browser — bila file terunduh/terbuka, berarti URL benar dan aplikasi akan mendeteksinya. (Tanda `%20` adalah encoding spasi, normal.)
