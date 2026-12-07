@@ -1,0 +1,91 @@
+# Petunjuk Upload ke GitHub Pages (Auto-Detect)
+
+Aplikasi **Rekap Nilai Rapor — Leger Siswa** dapat membaca file leger otomatis dari folder `assets/` di GitHub Pages — tanpa perlu memilih folder manual.
+
+## Struktur folder di repo GitHub
+
+Repo Anda: `apxid/informatika` (sudah aktif GitHub Pages di `https://apxid.github.io/informatika/`).
+
+Susun folder seperti ini:
+
+```
+informatika/                         ← root repo
+└── snilai/
+    ├── index.html                   ← file aplikasi (rename dari Rekap_Nilai_Rapor_Leger.html)
+    ├── manifest.json                ← OPSIONAL (lihat catatan di bawah)
+    └── assets/
+        ├── f_legersemua_KELAS 9A.xlsx
+        ├── f_legersemua_KELAS 9B.xlsx
+        ├── f_legersemua_KELAS 9C.xlsx
+        ├── f_legersemua_KELAS 9D.xlsx
+        ├── f_legersemua_KELAS 9E.xlsx
+        ├── f_legersemua_KELAS 9F.xlsx
+        ├── f_legersemua_KELAS 9G.xlsx
+        ├── f_legersemua_KELAS 9H.xlsx
+        └── f_legersemua_KELAS 9I.xlsx
+```
+
+> Bisa juga kelas **7A–7I** atau **8A–8I** — aplikasi otomatis memindai ketiganya. Bila ingin kelas lain sekaligus, cukup tambahkan file-nya di folder `assets/` dengan pola nama yang sama.
+
+## Langkah upload
+
+### A. Lewat situs GitHub (paling mudah)
+
+1. Buka repo `https://github.com/apxid/informatika`.
+2. Klik **Add file → Upload files** (atau masuk ke folder `snilai/assets/` dulu lalu upload).
+3. Drag-drop semua file `.xlsx` ke folder `snilai/assets/`.
+4. Upload `index.html` ke folder `snilai/` (rename `Rekap_Nilai_Rapor_Leger.html` → `index.html`).
+5. Tulis commit message, klik **Commit changes**.
+6. Tunggu ~30 detik–1 menit agar GitHub Pages membangun ulang.
+7. Buka: **`https://apxid.github.io/informatika/snilai/`** → aplikasi otomatis mendeteksi file leger.
+
+### B. Lewat Git CLI
+
+```bash
+git clone https://github.com/apxid/informatika.git
+cd informatika
+mkdir -p snilai/assets
+
+# salin file aplikasi
+cp /path/Rekap_Nilai_Rapor_Leger.html snilai/index.html
+
+# salin file leger
+cp "/path/f_legersemua_KELAS 9A.xlsx" snilai/assets/
+# ... ulangi untuk 9B s.d. 9I
+
+git add snilai
+git commit -m "Tambah aplikasi rekap nilai + data leger kelas 9"
+git push
+```
+
+Setelah push, buka `https://apxid.github.io/informatika/snilai/`.
+
+## Bagaimana auto-detect bekerja
+
+Saat halaman dibuka via `https://`, aplikasi otomatis:
+
+1. Mengambil URL folder `assets/` (default `./assets/` — relatif terhadap lokasi `index.html`).
+2. **Memindai 27 pola nama** kandidat: kelas 9A–9I, 8A–8I, 7A–7I (file `f_legersemua_KELAS {kelas}.xlsx`). Hanya file yang benar-benar ada (respons HTTP 200) yang dipakai. Byte file diunduh sekali dan di-cache, sehingga tombol PROSES tidak perlu mengunduh ulang.
+3. **(Opsional) Membaca `manifest.json`** bila ada, untuk menambahkan nama file non-standar.
+4. Menampilkan daftar kelas terdeteksi, lalu tombol **PROSES** aktif.
+
+Karena memakai **pemindaian langsung ke GitHub Pages** (bukan GitHub API), tidak ada batas rate-limit — aman dipakai bersamaan oleh banyak guru di sekolah.
+
+## Catatan
+
+- **Nama file harus persis** `f_legersemua_KELAS 9A.xlsx` (huruf besar `KELAS`, spasi sebelum angka kelas). Spasi dalam nama file tidak masalah — aplikasi meng-encode otomatis.
+- **`manifest.json` opsional.** Hanya dibutuhkan bila Anda memakai nama file yang tidak mengikuti pola standar (mis. `leger_9A_ganjil.xlsx`). Formatnya:
+  ```json
+  { "files": ["nama_file_1.xlsx", "nama_file_2.xlsx"] }
+  ```
+  Letakkan di folder `assets/`. Bila semua nama sudah standar, **tidak perlu** manifest.json.
+- **URL folder assets dapat diubah** lewat kotak input di Langkah 1. Default `./assets/`. Bila aplikasi dipindah lokasi, ubah ke URL absolut, mis. `https://apxid.github.io/informatika/snilai/assets/`.
+- **Mode offline:** buka tab **Folder Lokal** untuk memilih folder di komputer tanpa internet (sama seperti versi sebelumnya).
+- **File leger tidak diubah** oleh aplikasi — hanya dibaca. Nilai Smt5/Smt6 yang Anda input hanya tersimpan di memori browser dan ikut diekspor ke file Excel hasil unduhan.
+- **Cache GitHub Pages:** setelah upload, bila perubahan belum muncul, lakukan hard-refresh (Ctrl+Shift+R) atau tunggu 1–2 menit. GitHub Pages kadang butuh waktu untuk propagasi.
+
+## Verifikasi cepat setelah upload
+
+Buka `https://apxid.github.io/informatika/snilai/assets/f_legersemua_KELAS%209A.xlsx` langsung di browser — bila file terunduh/terbuka, berarti URL benar dan aplikasi akan mendeteksinya. (Tanda `%20` adalah encoding spasi, normal.)
+
+Lalu buka `https://apxid.github.io/informatika/snilai/` — akan muncul status **"X file leger terdeteksi siap diproses"** dengan daftar kelas.

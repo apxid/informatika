@@ -1,0 +1,14 @@
+{
+  "_comment": "FILE INI OPSIONAL. Hanya dipakai bila Anda memakai nama file non-standar (tidak mengikuti pola 'f_legersemua_KELAS 9A.xlsx' s.d. '9I.xlsx'). Jika nama file sudah standar, hapus file ini — aplikasi tetap auto-detect lewat pemindaian pola.",
+  "files": [
+    "f_legersemua_KELAS 9A.xlsx",
+    "f_legersemua_KELAS 9B.xlsx",
+    "f_legersemua_KELAS 9C.xlsx",
+    "f_legersemua_KELAS 9D.xlsx",
+    "f_legersemua_KELAS 9E.xlsx",
+    "f_legersemua_KELAS 9F.xlsx",
+    "f_legersemua_KELAS 9G.xlsx",
+    "f_legersemua_KELAS 9H.xlsx",
+    "f_legersemua_KELAS 9I.xlsx"
+  ]
+}
