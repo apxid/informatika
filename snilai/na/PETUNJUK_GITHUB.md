@@ -2,6 +2,17 @@
 
 Aplikasi **Rekap Nilai Rapor — Leger Siswa** dapat membaca file leger otomatis dari folder `assets/` di GitHub Pages — tanpa perlu memilih folder manual.
 
+## Masuk dengan PIN
+
+Saat halaman dibuka, muncul layar **Masukkan PIN** sebelum aplikasi terbuka. Masukkan PIN lalu klik **Masuk** (atau tekan Enter).
+
+- **PIN default: `1212`** (digunakan bila belum pernah diubah).
+- Layar login **tidak menampilkan PIN default** — sebut/minta PIN hanya kepada guru yang berwenang.
+- Setelah masuk, tombol **Ubah PIN** (pojok kanan atas) mengganti PIN: masukkan PIN saat ini, lalu PIN baru (4 digit angka) + konfirmasi. PIN baru tersimpan di browser (localStorage) dan dipakai pada kunjungan berikutnya.
+- Tombol **Kunci** mengunci ulang aplikasi ke layar PIN tanpa menutup tab.
+
+PIN disimpan per-browser. Setiap guru dapat memakai PIN sendiri di komputernya masing-masing.
+
 ## Struktur folder di repo GitHub
 
 Repo Anda: `apxid/informatika` (sudah aktif GitHub Pages di `https://apxid.github.io/informatika/`).
@@ -104,6 +115,23 @@ Pada Langkah 3 (tabel), tersedia tombol **🔮 Sarankan Smt5 & Smt6**. Klik untu
 - Saran ini **hanya perkiraan statistik dari tren**, bukan nilai final. Tetap periksa dan sesuaikan dengan penilaian profesional Anda sebelum SIMPAN & DOWNLOAD.
 
 Contoh: siswa dengan nilai Smt1–4 = [82, 88, 84, 84] → saran Smt5 = 85, Smt6 = 85. Siswa [78, 82, 81, 91] (tren naik) → saran Smt5 = 93, Smt6 = 96.
+
+## Tingkat Ketercapaian TP & Auto-fill (T/R)
+
+Pada Langkah 3, daftar TP bawaan Informatika = **4 TP**: **TP.9116, TP.9117, TP.9118, TP.9119** (dapat ditambah/dihapus via editor TP). Setiap TP per siswa ditandai:
+
+- **T** = Tercapai (optimal)
+- **R** = Perlu peningkatan
+
+Sesuai format import rapor, kolom **TR** mencacah jumlah **R**, dan kolom **OP** mencacah jumlah **T**. Kolom **NILAI** menampilkan **Valid** / **Tidak Valid** otomatis.
+
+Tombol **⚡ Auto-fill TP** mengisi penanda T/R semua siswa berdasarkan nilai rapor (semester terpilih, fallback rerata):
+
+- **Nilai = 100** → semua TP ditandai **T** (tidak ada R) — sesuai aturan validasi.
+- **Nilai < 100** → **minimal 1 T + 1 R**; T boleh lebih dari satu sesuai performa (≥90 → 3T, ≥80 → 2T, ≥70 → 1T, untuk 4 TP).
+- Bila sudah ada penanda, akan muncul konfirmasi sebelum menimpa.
+
+Contoh hasil (kelas 9A): ABI SALAM nilai 100 → T,T,T,T (Valid); ADI BAGUS nilai 85 → R,T,T,R (TR=2, OP=2, Valid). Bila nilai rapor kosong, TP siswa itu tidak diisi.
 
 ## Verifikasi cepat setelah upload
 

@@ -158,12 +158,55 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
 .suggest-note .sugg-swatch{display:inline-block;background:#fffbeb;border:1px solid #f59e0b;color:#b45309;padding:0 6px;border-radius:4px;font-weight:600}
 .grade-table input.suggested{background:#fffbeb !important;border-color:#f59e0b !important;color:#b45309;font-weight:600}
 .grade-table input.suggested:focus{outline:2px solid #f59e0b}
+/* Gerbang PIN */
+.pin-gate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#1e3a8a,#0f172a);padding:20px}
+.pin-gate[hidden]{display:none}
+.pin-card{background:#fff;border-radius:16px;padding:28px 26px 22px;width:100%;max-width:340px;
+  text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.pin-card .pin-lock{font-size:2.6rem;line-height:1;margin-bottom:6px}
+.pin-card h1{font-size:1.25rem;margin:0 0 4px;color:var(--ink)}
+.pin-card .pin-sub{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.pin-card input{width:100%;text-align:center;letter-spacing:.6em;font-size:1.5rem;padding:12px;margin-bottom:12px;
+  border:2px solid var(--line);border-radius:10px;font-weight:700}
+.pin-card input:focus{outline:none;border-color:var(--brand)}
+.pin-card .btn{width:100%}
+.pin-err{color:var(--err);font-size:.85rem;margin-top:10px;min-height:1.1em;font-weight:600}
+/* Header + tombol mini */
+.app-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.head-titles{flex:1;min-width:240px}
+.head-actions{display:flex;gap:8px;flex-shrink:0}
+.btn-mini{padding:6px 12px;font-size:.8rem;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);cursor:pointer;font-weight:600}
+.btn-mini:hover{background:var(--brand-soft);border-color:var(--brand)}
+@media (max-width:640px){.app-head{flex-direction:column;align-items:stretch}.head-actions{justify-content:flex-end}}
 </style>
 </head>
 <body>
-<header class="app">
-  <h1>Rekap Nilai Rapor — Leger Siswa</h1>
-  <p>Auto-detect file leger dari GitHub Pages, input nilai Smt5/Smt6 per mata pelajaran, ekspor format import rapor.</p>
+
+<!-- Gerbang PIN -->
+<div id="pinGate" class="pin-gate">
+  <form id="pinForm" class="pin-card" autocomplete="off">
+    <div class="pin-lock" aria-hidden="true">🔒</div>
+    <h1>Rekap Nilai Rapor</h1>
+    <p class="pin-sub">Masukkan PIN untuk masuk.</p>
+    <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*"
+           maxlength="4" autocomplete="off" placeholder="• • • •" aria-label="PIN">
+    <button type="submit" class="btn">Masuk</button>
+    <div id="pinError" class="pin-err" role="alert"></div>
+  </form>
+</div>
+
+<div id="appShell" hidden>
+<header class="app app-head">
+  <div class="head-titles">
+    <h1>Rekap Nilai Rapor — Leger Siswa</h1>
+    <p>Auto-detect file leger dari GitHub Pages, input nilai Smt5/Smt6 per mata pelajaran, ekspor format import rapor.</p>
+  </div>
+  <div class="head-actions">
+    <button class="btn-mini" onclick="changePin()" title="Ubah PIN masuk">Ubah PIN</button>
+    <button class="btn-mini" onclick="logoutPin()" title="Kunci aplikasi">Kunci</button>
+  </div>
 </header>
 
 <main>
@@ -247,8 +290,9 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
     </div>
     <div class="suggest-bar">
       <button class="btn" onclick="suggestGrades()">🔮 Sarankan Smt5 &amp; Smt6</button>
-      <button class="btn secondary" onclick="clearSuggested()">🧹 Hapus saran</button>
-      <span class="suggest-note muted">Saran dihitung dari <strong>tren regresi linear Smt1–4</strong>, dibulatkan, batas 0–100. Sel <span class="sugg-swatch">kuning</span> = saran otomatis — periksa &amp; sesuaikan bila perlu. Hanya mengisi sel yang masih kosong.</span>
+      <button class="btn secondary" onclick="clearSuggested()">🧹 Hapus saran nilai</button>
+      <button class="btn" onclick="autofillTP()">⚡ Auto-fill TP (T/R)</button>
+      <span class="suggest-note muted">Saran nilai = tren regresi Smt1–4. Auto-fill TP = T/R per siswa (minimal 1 T + 1 R; nilai 100 → semua T). Sel <span class="sugg-swatch">kuning</span> = saran nilai.</span>
     </div>
     <div class="table-scroll" id="tableWrap"></div>
     <div class="btn-row">
@@ -267,7 +311,7 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
         <li>Pilih <strong>Kelas</strong> dan <strong>Mata Pelajaran</strong>, lalu klik <strong>TAMPILKAN TABEL</strong>.</li>
         <li>Tabel menampilkan nilai Smt1–Smt6. <strong>Smt5 dan Smt6</strong> dapat diisi (sesuai kebutuhan input semester berjalan).</li>
         <li>(Opsional) Klik <strong>🔮 Sarankan Smt5 &amp; Smt6</strong> untuk mengisi otomatis sel kosong berdasarkan <strong>tren regresi linear Smt1–4</strong>. Sel saran berwarna <span class="sugg-swatch">kuning</span> — periksa &amp; sesuaikan bila perlu; klik <strong>🧹 Hapus saran</strong> untuk membuang saran yang belum diedit.</li>
-        <li>(Opsional) Atur <strong>Tujuan Pembelajaran (TP)</strong> dan tandai TP per siswa sebagai <strong>TR</strong> (perlu peningkatan) atau <strong>OP</strong> (optimal).</li>
+        <li>(Opsional) Atur <strong>Tujuan Pembelajaran (TP)</strong> (bawaan 4: TP.9116–TP.9119) dan tandai setiap TP per siswa sebagai <strong>T</strong> (Tercapai) atau <strong>R</strong> (Perlu peningkatan). Klik <strong>⚡ Auto-fill TP</strong> untuk mengisi otomatis (minimal 1 T + 1 R; nilai 100 → semua T).</li>
         <li>Klik <strong>SIMPAN</strong>, lalu <strong>DOWNLOAD EXCEL</strong>. File <code>f_nilai_ KELAS .. _Mapel.xlsx</code> mengikuti format import rapor terlampir.</li>
       </ol>
     </div>
@@ -277,6 +321,7 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
 <div class="toast" id="toast"></div>
 
 <footer class="app">Aplikasi rekap nilai leger — berjalan sepenuhnya di browser, tanpa upload ke server.</footer>
+</div><!-- /appShell -->
 
 <script type="text/javascript">
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -345,7 +390,8 @@ const SUBJECT_TPS = {
   'Informatika': [
     { code: 'TP.9116', desc: 'Mengimplementasikan himpunan data terstruktur, ekspresi-operasi logika' },
     { code: 'TP.9117', desc: 'Menganalisis integrasi konten aplikasi digital, mengembangkan dan mengelola konten blog-vlog' },
-    { code: 'TP.9118', desc: 'Menganalisis Scratch vs Blockly, literasi numerik-modulariasi-literasi sains, dan parity bit' }
+    { code: 'TP.9118', desc: 'Menganalisis Scratch vs Blockly, literasi numerik-modulariasi-literasi sains, dan parity bit' },
+    { code: 'TP.9119', desc: 'Menganalisis sistem komputer dan jaringan komputer-internet, serta mengembangkan aplikasi perangkat bergerak (mobile programming)' }
   ]
 };
 
@@ -844,7 +890,7 @@ function renderTPEditor(key) {
     </div>`).join('');
   wrap.innerHTML = `
     <h3>Tujuan Pembelajaran (TP)</h3>
-    <p class="muted">Daftar TP untuk mapel ini. Nilai rapor &amp; penanda TR/OP per TP akan ikut diekspor. Bawaan Informatika sudah terisi.</p>
+    <p class="muted">Daftar TP untuk mapel ini. Bawaan Informatika: TP.9116–TP.9119 (4 TP). Tandai setiap TP per siswa: <strong>T</strong> = Tercapai (optimal), <strong>R</strong> = Perlu peningkatan. Klik <strong>⚡ Auto-fill TP</strong> untuk mengisi otomatis berdasarkan nilai rapor.</p>
     <div id="tpRows">${rows}</div>
     <button class="btn-mini btn-add" onclick="addTP()">+ Tambah TP</button>`;
 }
@@ -892,7 +938,7 @@ function renderTable() {
           <th class="editable">Smt6</th>
           <th>Rerata</th>
           ${headTP}
-          <th>TR</th><th>OP</th>
+          <th>R</th><th>T</th>
         </tr>
       </thead><tbody>`;
 
@@ -904,15 +950,15 @@ function renderTable() {
     const vals = [g[0], g[1], g[2], g[3], num(s5), num(s6)].filter(v => v !== '' && v !== null && !isNaN(+v));
     const rerata = vals.length ? (vals.reduce((a, b) => a + (+b), 0) / vals.length) : '';
     const rerataStr = rerata === '' ? '' : (Math.round(rerata * 100) / 100).toFixed(2).replace(/\.00$/, '');
-    let trCount = 0, opCount = 0;
+    let rCount = 0, tCount = 0;
     const tpCells = tps.map((tp, t) => {
       const sel = sg.tp[t] || '';
-      if (sel === 'TR') trCount++;
-      if (sel === 'OP') opCount++;
-      return `<td class="tp-cell"><select data-student="${i}" data-tp="${t}" onchange="onTPChange(this)">
+      if (sel === 'R') rCount++;
+      if (sel === 'T') tCount++;
+      return `<td class="tp-cell"><select data-student="${i}" data-tp="${t}" onchange="onTPChange(this)" title="T = Tercapai (optimal); R = Perlu peningkatan">
         <option value="" ${sel === '' ? 'selected' : ''}>—</option>
-        <option value="TR" ${sel === 'TR' ? 'selected' : ''}>TR</option>
-        <option value="OP" ${sel === 'OP' ? 'selected' : ''}>OP</option>
+        <option value="T" ${sel === 'T' ? 'selected' : ''}>T</option>
+        <option value="R" ${sel === 'R' ? 'selected' : ''}>R</option>
       </select></td>`;
     }).join('');
     html += `
@@ -929,8 +975,8 @@ function renderTable() {
         <td class="num-cell"><input type="number" min="0" max="100" step="1" value="${s6}" class="${sg.smt6Suggested ? 'suggested' : ''}" data-student="${i}" data-field="smt6" oninput="onGradeInput(this)"></td>
         <td class="num-cell rerata">${rerataStr}</td>
         ${tpCells}
-        <td class="num-cell tr-count">${trCount}</td>
-        <td class="num-cell op-count">${opCount}</td>
+        <td class="num-cell r-count">${rCount}</td>
+        <td class="num-cell t-count">${tCount}</td>
       </tr>`;
   });
   html += `</tbody></table>`;
@@ -972,10 +1018,10 @@ function onTPChange(sel) {
   if (!saved.students[i].tp) saved.students[i].tp = [];
   saved.students[i].tp[t] = sel.value;
   const row = sel.closest('tr');
-  let tr = 0, op = 0;
-  saved.students[i].tp.forEach(v => { if (v === 'TR') tr++; if (v === 'OP') op++; });
-  row.querySelector('.tr-count').textContent = tr;
-  row.querySelector('.op-count').textContent = op;
+  let rc = 0, tc = 0;
+  saved.students[i].tp.forEach(v => { if (v === 'R') rc++; if (v === 'T') tc++; });
+  row.querySelector('.r-count').textContent = rc;
+  row.querySelector('.t-count').textContent = tc;
 }
 
 function updateSummary() {
@@ -1084,6 +1130,95 @@ function saveGrades() {
   document.getElementById('downloadBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+/* ---------- Validasi & auto-fill Tingkat Ketercapaian TP ---------- */
+/* Rumus validasi template import rapor:
+   - nilai kosong → ""
+   - nilai = 100 → valid bila tidak ada R (semua T) dan minimal 1 penanda
+   - nilai < 100 → valid bila ada minimal 1 R
+*/
+function computeValid(nilai, rCount, tCount) {
+  if (nilai == null || nilai === '') return '';
+  const n = +nilai;
+  if (n >= 100) {
+    if (rCount > 0) return 'Tidak Valid';
+    return (rCount + tCount) > 0 ? 'Valid' : 'Tidak Valid';
+  }
+  if (rCount === 0) return 'Tidak Valid';
+  return (rCount + tCount) > 0 ? 'Valid' : 'Tidak Valid';
+}
+
+/* Auto-fill penanda TP (T/R) per siswa berdasarkan nilai rapor.
+   Aturan (sesuai catatan template + permintaan):
+   - nilai = 100 → semua TP ditandai T (tidak ada R)
+   - nilai < 100 → minimal 1 T dan 1 R; T boleh lebih dari satu sesuai performa
+   - nilai kosong → pakai rerata Smt1–6 sebagai dasar; bila tidak ada data, dilewati
+*/
+function nilaiRaporOf(cd, subj, saved, i) {
+  const g = cd.students[i].subjects[subj.col] || [null, null, null, null, null, null];
+  const sg = saved.students[i] || { smt5: '', smt6: '', tp: [] };
+  const semIdx = ['Smt1','Smt2','Smt3','Smt4','Smt5','Smt6'].indexOf(saved.nilaiRaporSemester);
+  let v = null;
+  if (semIdx >= 0 && semIdx <= 3) v = g[semIdx];
+  else if (semIdx === 4) v = (sg.smt5 === '' || sg.smt5 == null) ? null : +sg.smt5;
+  else if (semIdx === 5) v = (sg.smt6 === '' || sg.smt6 == null) ? null : +sg.smt6;
+  if (v == null || v === '') {
+    // fallback rerata
+    const vals = [g[0], g[1], g[2], g[3], num(sg.smt5), num(sg.smt6)]
+      .filter(x => x !== '' && x != null && !isNaN(+x));
+    v = vals.length ? vals.reduce((a, b) => a + (+b), 0) / vals.length : null;
+  }
+  return v == null ? null : +v;
+}
+
+function autofillTP() {
+  if (currentClass == null) { toast('Tampilkan tabel kelas & mapel dulu.', 'warn'); return; }
+  const cd = classData[currentClass];
+  const subj = cd.subjects[currentSubjectIdx];
+  const saved = savedGrades[getKey()];
+  const nTP = saved.tps.length;
+  if (nTP < 2) { toast('Tambah minimal 2 TP sebelum auto-fill.', 'warn'); return; }
+  // Konfirmasi bila sudah ada penanda — auto-fill akan menimpa.
+  let marked = 0;
+  Object.keys(saved.students).forEach(i => {
+    (saved.students[i].tp || []).forEach(v => { if (v === 'T' || v === 'R') marked++; });
+  });
+  if (marked > 0 && !confirm('Auto-fill akan menimpa penanda TP (T/R) semua siswa saat ini. Lanjutkan?')) return;
+  let done = 0, skipped = 0;
+  cd.students.forEach((st, i) => {
+    if (!saved.students[i]) saved.students[i] = { smt5: '', smt6: '', tp: [] };
+    const sg = saved.students[i];
+    const nilai = nilaiRaporOf(cd, subj, saved, i);
+    if (nilai == null) { skipped++; return; }
+    let nT;
+    if (nilai >= 100) {
+      nT = nTP;                      // semua T (valid untuk nilai 100)
+    } else {
+      if (nilai >= 90)      nT = nTP - 1;          // mis. 4 TP → 3 T + 1 R
+      else if (nilai >= 80) nT = Math.max(1, nTP - 2);
+      else if (nilai >= 70) nT = Math.max(1, nTP - 3);
+      else                  nT = 1;                // minimal 1 T
+      nT = Math.min(nT, nTP - 1);                  // sisakan ≥1 R
+      nT = Math.max(nT, 1);                        // pastikan ≥1 T
+    }
+    const marks = [];
+    for (let t = 0; t < nT; t++) marks.push('T');
+    for (let t = nT; t < nTP; t++) marks.push('R');
+    // Acak urutan supaya T/R tersebar alami antar TP (bukan selalu T di depan).
+    for (let t = marks.length - 1; t > 0; t--) {
+      const j = Math.floor(Math.random() * (t + 1));
+      [marks[t], marks[j]] = [marks[j], marks[t]];
+    }
+    sg.tp = marks;
+    done++;
+  });
+  renderTable();
+  updateSummary();
+  toast(skipped > 0
+    ? `Penanda TP terisi untuk ${done} siswa; ${skipped} dilewati (tidak ada nilai).`
+    : `Penanda TP terisi untuk ${done} siswa (T/R berbasis nilai rapor).`,
+    'ok');
+}
+
 /* ---------- DOWNLOAD EXCEL ---------- */
 function downloadExcel() {
   const cd = classData[currentClass];
@@ -1130,14 +1265,16 @@ function downloadExcel() {
     else if (semIdx === 4) nilaiRapor = (sg.smt5 === '' || sg.smt5 == null) ? null : +sg.smt5;
     else if (semIdx === 5) nilaiRapor = (sg.smt6 === '' || sg.smt6 == null) ? null : +sg.smt6;
     const row = [st.no, uuidv4(), uuidv4(), 1, st.nisn, st.name, nilaiRapor];
-    let tr = 0, op = 0;
+    let rCount = 0, tCount = 0;
     for (let t = 0; t < numTPs; t++) {
       const sel = (sg.tp && sg.tp[t]) || '';
       row.push(sel);
-      if (sel === 'TR') tr++;
-      if (sel === 'OP') op++;
+      if (sel === 'R') rCount++;
+      if (sel === 'T') tCount++;
     }
-    row.push(tr, op, null);
+    // Kolom TR = cacah "R" (perlu peningkatan); OP = cacah "T" (tercapai);
+    // NILAI = hasil validasi sesuai rumus template import rapor.
+    row.push(rCount, tCount, computeValid(nilaiRapor, rCount, tCount));
     aoa.push(pad(row));
   });
 
@@ -1146,10 +1283,11 @@ function downloadExcel() {
   for (const tp of tps) aoa.push([` > ${tp.code || ''} : ${tp.desc || ''}`]);
   aoa.push([]);
   aoa.push(['Catatan Validasi:']);
-  aoa.push([' > Jika Nilai Rapor Siswa kurang dari 100, silahkah dipilih Tujuan Pembelajaran mana saja yang masih perlu peningkatan (minimal 1)']);
-  aoa.push([' > Selain memilih Tujuan Pembelajaran yang masih perlu peningkatan, pilih juga Tujuan Pembelajaran yang mana saja sudah dicapai dengan sangat optimal (minimal 1)']);
-  aoa.push([' > Tidak mesti semua Tujuan Pembelajaran yarus dipilih, minimal pilih satu yang paling optimal dan satu yang paling minimal']);
-  aoa.push([' > Pahami Konsep Pembelajaran dan Asesmen sebagaimana telah dimuat pada Buku Panduan PPA agar tidak keliru dalam memahami format nilai rapor ini.']);
+  aoa.push([' > Tandai setiap TP dengan T (Tercapai/optimal) atau R (Perlu peningkatan).']);
+  aoa.push([' > Jika Nilai Rapor < 100: pilih minimal 1 TP berstatus R (perlu peningkatan).']);
+  aoa.push([' > Pilih juga minimal 1 TP berstatus T (optimal). T boleh lebih dari satu.']);
+  aoa.push([' > Jika Nilai Rapor = 100: semua TP harus T (tidak boleh ada R).']);
+  aoa.push([' > Pahami konsep pembelajaran dan asesmen pada Buku Panduan PPA agar tidak keliru.']);
 
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   const merges = [];
@@ -1180,15 +1318,64 @@ function downloadExcel() {
   toast(`File "${fname}" diunduh.`, 'ok');
 }
 
+/* ---------- Gerbang PIN ---------- */
+const DEFAULT_PIN = '1212';
+function getPin() { return localStorage.getItem('rapor_pin') || DEFAULT_PIN; }
+function showPinGate() {
+  const g = document.getElementById('pinGate');
+  if (!g) return;
+  g.hidden = false;
+  const inp = document.getElementById('pinInput');
+  if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 60); }
+}
+function submitPin(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const inp = document.getElementById('pinInput');
+  const err = document.getElementById('pinError');
+  const v = (inp.value || '').trim();
+  if (v === getPin()) {
+    document.getElementById('pinGate').hidden = true;
+    const shell = document.getElementById('appShell');
+    if (shell) shell.hidden = false;
+    if (err) err.textContent = '';
+    // Auto-detect folder assets setelah login (via http/https).
+    if (/^https?:/i.test(location.protocol)) setTimeout(detectFiles, 150);
+  } else {
+    if (err) err.textContent = 'PIN salah. Coba lagi.';
+    inp.value = '';
+    inp.focus();
+  }
+  return false;
+}
+function changePin() {
+  const cur = prompt('Masukkan PIN saat ini:');
+  if (cur == null) return;
+  if (cur.trim() !== getPin()) { toast('PIN saat ini salah.', 'err'); return; }
+  const nw = prompt('Masukkan PIN baru (4 digit angka):');
+  if (nw == null) return;
+  const nv = nw.trim();
+  if (!/^\d{4}$/.test(nv)) { toast('PIN baru harus 4 digit angka.', 'warn'); return; }
+  const cf = prompt('Konfirmasi PIN baru:');
+  if (cf == null) return;
+  if (cf.trim() !== nv) { toast('Konfirmasi PIN tidak cocok.', 'warn'); return; }
+  localStorage.setItem('rapor_pin', nv);
+  toast('PIN berhasil diubah.', 'ok');
+}
+function logoutPin() {
+  const shell = document.getElementById('appShell');
+  if (shell) shell.hidden = true;
+  showPinGate();
+}
+
 /* ---------- Inisialisasi ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('folderInput').addEventListener('change', onFolderChange);
   document.querySelectorAll('.source-tabs .tab').forEach(b =>
     b.addEventListener('click', () => switchTab(b.dataset.tab)));
-  // Auto-detect bila dibuka via http/https (GitHub Pages). file:// → fetch diblokir browser.
-  if (/^https?:/i.test(location.protocol)) {
-    setTimeout(detectFiles, 250);
-  }
+  const pinForm = document.getElementById('pinForm');
+  if (pinForm) pinForm.addEventListener('submit', submitPin);
+  // Aplikasi terkunci di balik gerbang PIN; auto-detect dijalankan setelah PIN benar.
+  showPinGate();
 });
 
 </script>
