@@ -142,6 +142,17 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
   border-radius:8px;font-size:.92rem;background:#fff;color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 .alert.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.diag{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:.86rem;color:#78350f}
+.diag p{margin:6px 0;line-height:1.5}
+.diag ul{margin:4px 0 4px 18px}
+.diag li{margin:3px 0;line-height:1.45}
+.diag code{background:#fff;border:1px solid #fde68a;padding:0 4px;border-radius:3px;font-size:.82rem;word-break:break-all}
+.probe-tbl{width:100%;border-collapse:collapse;margin-top:6px;font-size:.82rem}
+.probe-tbl th,.probe-tbl td{border:1px solid #fde68a;padding:3px 7px;text-align:left}
+.probe-tbl th{background:#fef3c7}
+.test-url-box{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#f8fafc}
+.test-url-box summary{cursor:pointer;font-weight:600;color:var(--brand);padding:2px 0}
+.test-url-box .muted{font-size:.82rem}
 </style>
 </head>
 <body>
@@ -169,9 +180,22 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
       </label>
       <div class="btn-row">
         <button class="btn" onclick="detectFiles()">🔍 DETEKSI FILE</button>
+        <button class="btn secondary" onclick="fillGithubUrl()">⚙️ Pakai URL GitHub saya</button>
       </div>
-      <p class="muted">Default <code>./assets/</code> (relatif terhadap lokasi HTML). Untuk GitHub Pages Anda:
+      <p class="muted">Default <code>./assets/</code> (relatif terhadap lokasi HTML). Bila HTML tidak di folder
+        <code>snilai/</code>, klik <strong>Pakai URL GitHub saya</strong> atau ketik manual
         <code>https://apxid.github.io/informatika/snilai/assets/</code></p>
+
+      <details class="test-url-box">
+        <summary>🧪 Test URL langsung (untuk memverifikasi satu file)</summary>
+        <p class="muted">Tempel URL file lengkap (encode spasi jadi <code>%20</code>) lalu klik Test.</p>
+        <div class="btn-row">
+          <input type="text" id="testUrlInput" class="url-input" style="flex:1;min-width:220px"
+            placeholder="https://apxid.github.io/informatika/snilai/assets/f_legersemua_KELAS%209A.xlsx" spellcheck="false">
+          <button class="btn secondary" onclick="testDirectUrl()">Test</button>
+        </div>
+        <div id="testUrlOut"><span class="muted">Hasil tes muncul di sini.</span></div>
+      </details>
     </div>
 
     <!-- Tab Lokal -->
@@ -403,76 +427,208 @@ async function fetchManifest(baseUrl) {
 
 async function probeUrl(entry) {
   // GET (request sederhana, tanpa preflight). Cache buffer bila 200.
+  // Mengembalikan {entry, ok, status, buffer?} — status berupa kode HTTP atau 'net-error'.
   try {
     const r = await fetch(entry.url, { cache: 'no-cache' });
-    if (!r.ok) return null;
+    if (!r.ok) return { entry, ok: false, status: r.status };
     const buf = await r.arrayBuffer();
     bufferCache[entry.url] = buf;
-    return Object.assign({}, entry, { buffer: buf });
-  } catch (e) { return null; }
+    return { entry, ok: true, status: 200, buffer: buf };
+  } catch (e) {
+    return { entry, ok: false, status: 'net-error', error: (e && e.message) || String(e) };
+  }
 }
 
+/* Daftar base URL kandidat yang dicoba otomatis. Memastikan auto-detect tetap
+   jalan walau HTML tidak persis berada di folder snilai/ (mis. di root repo). */
+function candidateBases(primary) {
+  const list = [primary];
+  const rel = ['./assets/', './snilai/assets/', '../snilai/assets/', '../assets/',
+               './informatika/snilai/assets/', './informatika/assets/'];
+  for (const r of rel) if (!list.includes(r)) list.push(r);
+  // Turunkan URL absolut dari lokasi halaman bila dibuka di github.io
+  try {
+    const loc = new URL(window.location.href);
+    if (/\.github\.io$/.test(loc.hostname) || loc.hostname === 'github.io') {
+      const segs = loc.pathname.split('/').filter(Boolean);
+      if (segs.length >= 1) {
+        const repo = segs[0]; // project page: segmen pertama = nama repo
+        const abs = [`https://${loc.hostname}/${repo}/snilai/assets/`,
+                     `https://${loc.hostname}/${repo}/assets/`];
+        for (const a of abs) if (!list.includes(a)) list.push(a);
+      }
+    }
+  } catch (e) {}
+  return list;
+}
+
+function resolveAbs(base) {
+  try { return new URL(base, window.location.href).href; } catch (e) { return base; }
+}
+
+async function quickProbe(baseUrl) {
+  // Cek cepat satu file (9A) untuk menentukan apakah base ini valid.
+  const name = 'f_legersemua_KELAS 9A.xlsx';
+  return await probeUrl({ name, url: baseUrl + encodeURIComponent(name) });
+}
+
+let lastProbeReport = null; // { baseTried, absBase, sampleUrl, counts, details[] }
+
 async function detectFiles() {
-  const baseUrl = normalizeBaseUrl(document.getElementById('assetsUrl').value);
-  assetsBaseUrl = baseUrl;
-  detectedFiles = [];
-  for (const k in bufferCache) delete bufferCache[k];
+  const inputUrl = normalizeBaseUrl(document.getElementById('assetsUrl').value);
   const status = document.getElementById('folderStatus');
   const procBtn = document.getElementById('processBtn');
+  detectedFiles = [];
+  for (const k in bufferCache) delete bufferCache[k];
+  lastProbeReport = null;
 
-  if (!/^https?:/i.test(baseUrl) && !baseUrl.startsWith('./') && !baseUrl.startsWith('../')) {
+  if (!/^https?:/i.test(inputUrl) && !inputUrl.startsWith('./') && !inputUrl.startsWith('../')) {
     status.innerHTML = `<div class="alert warn">URL tidak valid. Gunakan URL absolut (https://…) atau relatif (<code>./assets/</code>).</div>`;
     procBtn.disabled = true;
     return;
   }
 
-  status.innerHTML = `<div class="alert info">Memindai folder <code>${escapeHtml(baseUrl)}</code>…</div>`;
+  // Kasus khusus: dibuka langsung dari file:// — fetch diblokir browser.
+  if (/^file:/i.test(location.protocol)) {
+    status.innerHTML = `
+      <div class="alert warn">Anda membuka file ini langsung dari komputer (<code>file://</code>).<br>
+      Auto-detect online tidak bisa berjalan karena browser memblokir <code>fetch</code> pada <code>file://</code>.<br>
+      <strong>Solusi:</strong> unggah HTML ke GitHub Pages lalu buka via URL <code>https://apxid.github.io/…</code>,
+      atau gunakan tab <strong>📁 Folder Lokal</strong> untuk memproses tanpa internet.</div>`;
+    procBtn.disabled = true;
+    return;
+  }
 
-  const candidates = buildCandidateList(baseUrl);
-  const manifestFiles = await fetchManifest(baseUrl);
+  const bases = candidateBases(inputUrl);
+  status.innerHTML = `<div class="alert info">Memindai folder assets…<br>
+    <span class="muted">URL input: <code>${escapeHtml(inputUrl)}</code> → di-resolve ke <code>${escapeHtml(resolveAbs(inputUrl))}</code></span></div>`;
+
+  // 1) Coba base input secara penuh (27 pola + manifest), kumpulkan diagnostics.
+  const primary = bases[0];
+  const candidates = buildCandidateList(primary);
+  const manifestFiles = await fetchManifest(primary);
   const all = [];
   const seen = new Set();
   for (const c of [...manifestFiles, ...candidates]) {
     if (!seen.has(c.url)) { seen.add(c.url); all.push(c); }
   }
-
-  // probe paralel (batasi konkurensi)
   const CONC = 8;
-  const found = [];
+  const results = [];
   for (let i = 0; i < all.length; i += CONC) {
     const batch = all.slice(i, i + CONC);
-    const res = await Promise.all(batch.map(probeUrl));
-    for (const r of res) if (r) found.push(r);
+    results.push(...await Promise.all(batch.map(probeUrl)));
+  }
+  let found = results.filter(r => r.ok).map(r => Object.assign({}, r.entry, { buffer: r.buffer }));
+  let usedBase = primary;
+
+  // 2) Bila base input tidak menemukan apa-apa, coba base fallback (quick-probe 9A).
+  if (found.length === 0) {
+    for (let bi = 1; bi < bases.length && found.length === 0; bi++) {
+      const qp = await quickProbe(bases[bi]);
+      if (qp.ok) {
+        usedBase = bases[bi];
+        const cands = buildCandidateList(usedBase);
+        const mf = await fetchManifest(usedBase);
+        const all2 = [];
+        const seen2 = new Set();
+        for (const c of [...mf, ...cands]) if (!seen2.has(c.url)) { seen2.add(c.url); all2.push(c); }
+        const res2 = [];
+        for (let i = 0; i < all2.length; i += CONC) {
+          res2.push(...await Promise.all(all2.slice(i, i + CONC).map(probeUrl)));
+        }
+        found = res2.filter(r => r.ok).map(r => Object.assign({}, r.entry, { buffer: r.buffer }));
+      }
+    }
   }
 
+  // Susun laporan diagnostics dari hasil probe base input.
+  const counts = { ok: 0, '404': 0, net: 0, other: 0 };
+  const detail = [];
+  results.forEach(r => {
+    if (r.ok) counts.ok++;
+    else if (r.status === 404) counts['404']++;
+    else if (r.status === 'net-error') counts.net++;
+    else counts.other++;
+    if (r.entry.name.includes('9A') || r.entry.name.includes('9B') || r.ok) {
+      detail.push({ name: r.entry.name, status: r.ok ? 200 : r.status });
+    }
+  });
+  lastProbeReport = {
+    inputBase: inputUrl, absBase: resolveAbs(inputUrl), usedBase,
+    absUsed: resolveAbs(usedBase),
+    sampleUrl: primary + encodeURIComponent('f_legersemua_KELAS 9A.xlsx'),
+    counts, detail
+  };
+
+  assetsBaseUrl = usedBase;
   detectedFiles = found;
   showDetected();
+}
+
+async function testDirectUrl() {
+  const raw = (document.getElementById('testUrlInput').value || '').trim();
+  const out = document.getElementById('testUrlOut');
+  if (!raw) { out.innerHTML = `<span class="muted">Masukkan URL file lengkap, mis. <code>https://apxid.github.io/informatika/snilai/assets/f_legersemua_KELAS%209A.xlsx</code></span>`; return; }
+  out.innerHTML = `<span class="muted">Menguji…</span>`;
+  const entry = { name: raw.split('/').pop(), url: raw };
+  const r = await probeUrl(entry);
+  if (r.ok) {
+    out.innerHTML = `<div class="alert ok">✓ HTTP 200 — file ada &amp; dapat diakses. URL ini valid.<br><span class="muted">${escapeHtml(raw)}</span></div>`;
+  } else if (r.status === 'net-error') {
+    out.innerHTML = `<div class="alert err">✕ Gagal jaringan/CORS — kemungkinan dibuka via <code>file://</code>, URL salah, atau server tidak merespons.<br><span class="muted">Pesan: ${escapeHtml(r.error || '')}</span></div>`;
+  } else {
+    out.innerHTML = `<div class="alert err">✕ HTTP ${escapeHtml(String(r.status))} — ${r.status === 404 ? 'file tidak ditemukan di URL itu.' : 'akses ditolak.'}<br><span class="muted">${escapeHtml(raw)}</span></div>`;
+  }
+}
+
+function fillGithubUrl() {
+  document.getElementById('assetsUrl').value = 'https://apxid.github.io/informatika/snilai/assets/';
+  detectFiles();
 }
 
 function showDetected() {
   const status = document.getElementById('folderStatus');
   const procBtn = document.getElementById('processBtn');
   if (detectedFiles.length === 0) {
+    const rep = lastProbeReport || {};
+    const absUsed = rep.absUsed || resolveAbs(assetsBaseUrl);
+    const c = rep.counts || {};
+    const detailRows = (rep.detail || []).map(d =>
+      `<tr><td>${escapeHtml(d.name)}</td><td>${d.status === 200 ? '<strong style="color:#15803d">200 OK</strong>' :
+        d.status === 'net-error' ? '<strong style="color:#b91c1c">gagal jaringan/CORS</strong>' :
+        '<strong style="color:#b45309">HTTP ' + escapeHtml(String(d.status)) + '</strong>'}</td></tr>`).join('');
     status.innerHTML = `
-      <div class="alert warn">Tidak ada file <code>f_legersemua_KELAS *.xlsx</code> terdeteksi di <code>${escapeHtml(assetsBaseUrl)}</code>.<br>
-      Periksa kembali URL folder assets, atau pastikan file sudah diunggah ke GitHub Pages.</div>
-      <details class="file-list"><summary>Tips</summary>
+      <div class="alert warn">Tidak ada file <code>f_legersemua_KELAS *.xlsx</code> terdeteksi.</div>
+      <div class="diag">
+        <p><strong>Folder yang dipakai aplikasi:</strong><br><code>${escapeHtml(absUsed)}</code></p>
+        ${rep.usedBase && rep.usedBase !== rep.inputBase ?
+          `<p class="muted">(URL input <code>${escapeHtml(rep.inputBase)}</code> tidak ketemu; aplikasi sudah mencoba ${escapeHtml(rep.usedBase)} dan beberapa alternatif lain — tetap kosong.)</p>` : ''}
+        <p><strong>Hasil pemindaian</strong> (base input):<br>
+          ${c.ok || 0} file ditemukan • ${(c['404']||0)} × HTTP 404 • ${(c.net||0)} × error jaringan/CORS • ${(c.other||0)} lain</p>
+        ${detailRows ? `<details class="file-list"><summary>Contoh URL yang dicoba</summary>
+          <table class="probe-tbl"><thead><tr><th>File</th><th>Status</th></tr></thead><tbody>${detailRows}</tbody></table></details>` : ''}
+        <p><strong>Kemungkinan penyebab &amp; solusi:</strong></p>
         <ul>
-          <li>Untuk GitHub Pages Anda: <code>https://apxid.github.io/informatika/snilai/assets/</code></li>
-          <li>File harus diberi nama: <code>f_legersemua_KELAS 9A.xlsx</code> s.d. <code>f_legersemua_KELAS 9I.xlsx</code></li>
-          <li>Bisa juga kelas 7A–7I atau 8A–8I (otomatis dipindai).</li>
-          <li>Untuk nama non-standar, tambahkan <code>manifest.json</code> di folder assets.</li>
-          <li>Atau gunakan tab <strong>Folder Lokal</strong> untuk mode offline.</li>
-        </ul></details>`;
+          <li><strong>(c) URL folder salah</strong> — HTML Anda mungkin tidak berada di folder <code>snilai/</code> sehingga <code>./assets/</code> menunjuk ke lokasi lain. Klik <strong>Pakai URL GitHub saya</strong> untuk mengisi URL absolut, atau ketik manual: <code>https://apxid.github.io/informatika/snilai/assets/</code></li>
+          <li><strong>(c) File belum diunggah / salah folder</strong> — pastikan file <code>f_legersemua_KELAS 9A.xlsx</code>…<code>9I.xlsx</code> ada di folder <code>snilai/assets/</code> di repo.</li>
+          <li><strong>(c) Dibuka via file://</strong> — bila address bar diawali <code>file://</code>, fetch diblokir. Upload ke GitHub Pages lalu buka via <code>https://…</code>.</li>
+          <li><strong>(c) GitHub Pages belum selesai build</strong> — tunggu 1–2 menit setelah upload, lalu hard-refresh (Ctrl+Shift+R).</li>
+          <li>Gunakan kotak <strong>Test URL langsung</strong> di bawah untuk memverifikasi satu file.</li>
+          <li>Atau gunakan tab <strong>📁 Folder Lokal</strong> untuk mode offline.</li>
+        </ul>
+      </div>`;
     procBtn.disabled = true;
     return;
   }
   const keys = detectedFiles
     .map(f => classKeyFromName(f.name) || '?')
     .sort((a, b) => { const ka = classSortKey(a), kb = classSortKey(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
+  const rep = lastProbeReport || {};
+  const baseNote = rep.usedBase && rep.usedBase !== rep.inputBase
+    ? `<div class="muted" style="margin-top:6px">Folder dipakai: <code>${escapeHtml(rep.absUsed)}</code> (otomatis terdeteksi dari alternatif).</div>` : '';
   status.innerHTML = `
     <div class="alert ok"><strong>${detectedFiles.length} file leger</strong> terdeteksi siap diproses.<br>
-    Kelas: ${keys.join(', ')}</div>
+    Kelas: ${keys.join(', ')}</div>${baseNote}
     <details class="file-list"><summary>Lihat daftar file</summary>
       <ul>${detectedFiles.map(f => `<li>${escapeHtml(f.name)}</li>`).join('')}</ul></details>`;
   procBtn.disabled = false;

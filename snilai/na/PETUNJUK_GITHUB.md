@@ -66,10 +66,18 @@ Saat halaman dibuka via `https://`, aplikasi otomatis:
 
 1. Mengambil URL folder `assets/` (default `./assets/` — relatif terhadap lokasi `index.html`).
 2. **Memindai 27 pola nama** kandidat: kelas 9A–9I, 8A–8I, 7A–7I (file `f_legersemua_KELAS {kelas}.xlsx`). Hanya file yang benar-benar ada (respons HTTP 200) yang dipakai. Byte file diunduh sekali dan di-cache, sehingga tombol PROSES tidak perlu mengunduh ulang.
-3. **(Opsional) Membaca `manifest.json`** bila ada, untuk menambahkan nama file non-standar.
-4. Menampilkan daftar kelas terdeteksi, lalu tombol **PROSES** aktif.
+3. **Bila `./assets/` kosong**, aplikasi otomatis mencoba beberapa folder alternatif (`./snilai/assets/`, `../snilai/assets/`, dst. serta URL absolut `…/informatika/snilai/assets/`) sampai menemukan file. Jadi auto-detect tetap jalan walau HTML tidak persis berada di folder `snilai/`.
+4. **(Opsional) Membaca `manifest.json`** bila ada, untuk menambahkan nama file non-standar.
+5. Menampilkan daftar kelas terdeteksi, lalu tombol **PROSES** aktif.
 
 Karena memakai **pemindaian langsung ke GitHub Pages** (bukan GitHub API), tidak ada batas rate-limit — aman dipakai bersamaan oleh banyak guru di sekolah.
+
+### Bila muncul "Tidak ada file terdeteksi"
+
+- Klik tombol **⚙️ Pakai URL GitHub saya** — mengisi otomatis URL absolut `https://apxid.github.io/informatika/snilai/assets/` lalu memindai ulang. Ini solusi paling cepat.
+- Atau buka kotak **🧪 Test URL langsung**, tempel URL satu file (mis. `https://apxid.github.io/informatika/snilai/assets/f_legersemua_KELAS%209A.xlsx`) dan klik **Test** — akan tampil status HTTP pasti (200 OK / 404 / error CORS) untuk memastikan file benar-benar online.
+- Laporan di layar juga menampilkan **URL folder yang dipakai aplikasi** (versi absolut, sudah di-resolve) dan ringkasan hasil pemindaian, sehingga penyebabnya langsung kelihatan.
+- Bila address bar diawali `file://` (membuka file langsung dari komputer), auto-detect tidak bisa berjalan — fetch diblokir browser. Solusi: unggah HTML ke GitHub Pages, atau pakai tab **📁 Folder Lokal**.
 
 ## Catatan
 
