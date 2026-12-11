@@ -612,7 +612,28 @@ function showKonfirmasi() {
 // ============================================================
 function startExam() {
     localStorage.setItem("layer", "soal");
-    fetch(API + "?mode=soal").then(r => r.json()).then(d => {
+
+    let u = JSON.parse(localStorage.getItem("user"));
+
+    // 1. Refresh sesi dulu agar last_active di-reset ke now
+    // Ini mencegah false timeout 2 jam karena siswa idle di halaman konfirmasi
+    fetch(API, {
+        method: "POST",
+        body: JSON.stringify({
+            action: "refreshSesi",
+            idLogin: u.idLogin
+        })
+    }).then(r => r.json()).then(refreshRes => {
+        if (refreshRes.status === "logout") {
+            modal("Sesi Berakhir", refreshRes.msg || "Sesi telah kadaluarsa. Silakan login ulang.", [
+                {text: "OK", cls: "red", cb: () => { localStorage.clear(); location.reload(); }}
+            ]);
+            return;
+        }
+        // Lanjut ambil soal
+        return fetch(API + "?mode=soal").then(r => r.json());
+    }).then(d => {
+        if (!d) return;
         if (d.status !== 'success') {
             modal("Error", "Gagal memuat soal: " + (d.message || 'Unknown'), [{text:"OK", cls:"red"}]);
             return;
@@ -973,8 +994,21 @@ function cekSesiSimpanan() {
         return true;
     }
     if (layer === "soal") {
-        fetch(API + "?mode=soal").then(r => r.json()).then(d => {
-            if (d.status !== 'success') return;
+        let u = JSON.parse(localStorage.getItem("user"));
+        // Refresh last_active dulu sebelum resume (mencegah false timeout)
+        fetch(API, {
+            method: "POST",
+            body: JSON.stringify({ action: "refreshSesi", idLogin: u.idLogin })
+        }).then(r => r.json()).then(refreshRes => {
+            if (refreshRes.status === "logout") {
+                modal("Sesi Berakhir", refreshRes.msg || "Sesi telah berakhir.", [
+                    {text: "OK", cls: "red", cb: () => { localStorage.clear(); location.reload(); }}
+                ]);
+                return;
+            }
+            return fetch(API + "?mode=soal").then(r => r.json());
+        }).then(d => {
+            if (!d || d.status !== 'success') return;
             let saved = localStorage.getItem("cbt_state");
             if (saved) state = JSON.parse(saved);
             render();
