@@ -358,7 +358,7 @@
     <!-- ====== FOOTER ====== -->
     <footer class="w-full text-center text-[11px] font-medium text-slate-400 py-4 mt-auto border-t border-slate-200/50 bg-white/40 backdrop-blur-sm fixed bottom-0 left-0 z-20">
         <div class="flex items-center justify-center gap-2 flex-wrap">
-            <span>Aplikasi Cek Nilai Asas Informatika v1.0.2</span>
+            <span>Aplikasi Cek Nilai Asas Informatika v1.0.3</span>
             <span class="text-slate-300">|</span>
             <span class="footer-link font-semibold" onclick="bukaAbout()">About</span>
             <span class="text-slate-300">|</span>
@@ -381,7 +381,7 @@
             <div class="bg-sky-50 border border-sky-100 rounded-2xl p-4 text-left space-y-2 text-xs text-slate-700">
                 <div class="flex justify-between">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Versi</span>
-                    <span class="font-semibold">1.0.2 (Ranking Fix)</span>
+                    <span class="font-semibold">1.0.3 (Auto-Refresh)</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Developer</span>
@@ -400,10 +400,6 @@
                     <span class="font-semibold">Informatika Kelas 9</span>
                 </div>
             </div>
-
-            <p class="text-[11px] text-slate-500 mt-4 leading-relaxed">
-                Sistem terintegrasi untuk pengecekan nilai Asas dan pelaksanaan remidial online. Dibuat dengan Google Apps Script.
-            </p>
 
             <button onclick="tutupAbout()" class="w-full mt-5 bg-gradient-to-r from-sky-600 to-sky-700 hover:opacity-95 text-white font-bold py-3 px-4 rounded-xl text-xs transition tracking-wide shadow-md shadow-sky-600/20">
                 Tutup
@@ -461,11 +457,22 @@
             const disimpanSiswa = sessionStorage.getItem('sesiSiswa');
             const disimpanRanking = sessionStorage.getItem('sesiRanking');
             const disimpanUserRank = sessionStorage.getItem('sesiUserRank');
+            const savedPwd = sessionStorage.getItem('savedPassword');
 
-            if (disimpanSiswa && disimpanRanking) {
+            if (disimpanSiswa) {
                 try {
+                    const siswa = JSON.parse(disimpanSiswa);
+                    const ranking = disimpanRanking ? JSON.parse(disimpanRanking) : [];
                     const userRank = disimpanUserRank ? JSON.parse(disimpanUserRank) : null;
-                    alihkanHalamanNilai(JSON.parse(disimpanSiswa), JSON.parse(disimpanRanking), userRank);
+                    alihkanHalamanNilai(siswa, ranking, userRank);
+
+                    // AUTO-REFRESH jika ranking kosong ATAU jika ada password tersimpan
+                    // (untuk handle kasus HTML lama dengan session lama yang tidak ada ranking)
+                    if (!Array.isArray(ranking) || ranking.length === 0) {
+                        if (savedPwd) {
+                            setTimeout(() => refreshRanking(), 1500);
+                        }
+                    }
                 } catch (e) {
                     sessionStorage.clear();
                 }
@@ -608,6 +615,13 @@
                     showToast("Login berhasil!", "success");
                     setTimeout(() => {
                         alihkanHalamanNilai(callback.siswa, callback.ranking, callback.userRank, callback.totalSiswaKelas);
+
+                        // AUTO-REFRESH RANKING: refetch 1 detik setelah tampil
+                        // untuk handle kasus ranking kosong di response pertama
+                        const rankingArr = Array.isArray(callback.ranking) ? callback.ranking : [];
+                        if (rankingArr.length === 0) {
+                            setTimeout(() => refreshRanking(), 1000);
+                        }
                     }, 600);
                 } else if (callback.status === "belum_siap") {
                     err.className = "text-left bg-amber-50 text-amber-700 p-4 rounded-xl border border-amber-200 space-y-1.5 transition-all duration-300 shadow-sm slide-up";
