@@ -358,7 +358,7 @@
     <!-- ====== FOOTER ====== -->
     <footer class="w-full text-center text-[11px] font-medium text-slate-400 py-4 mt-auto border-t border-slate-200/50 bg-white/40 backdrop-blur-sm fixed bottom-0 left-0 z-20">
         <div class="flex items-center justify-center gap-2 flex-wrap">
-            <span>Aplikasi Cek Nilai Asas Informatika v1.0.0</span>
+            <span>Aplikasi Cek Nilai Asas Informatika v1.0.2</span>
             <span class="text-slate-300">|</span>
             <span class="footer-link font-semibold" onclick="bukaAbout()">About</span>
             <span class="text-slate-300">|</span>
@@ -381,7 +381,7 @@
             <div class="bg-sky-50 border border-sky-100 rounded-2xl p-4 text-left space-y-2 text-xs text-slate-700">
                 <div class="flex justify-between">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Versi</span>
-                    <span class="font-semibold">1.0.0 (Terintegrasi)</span>
+                    <span class="font-semibold">1.0.2 (Ranking Fix)</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Developer</span>
@@ -596,6 +596,7 @@
                     // Simpan sesi
                     sessionStorage.setItem('sesiSiswa', JSON.stringify(callback.siswa));
                     sessionStorage.setItem('sesiRanking', JSON.stringify(callback.ranking));
+                    sessionStorage.setItem('savedPassword', pwd);  // Untuk refresh ranking
                     if (callback.userRank) {
                         sessionStorage.setItem('sesiUserRank', JSON.stringify(callback.userRank));
                     } else {
@@ -711,23 +712,29 @@
             const tBody = document.getElementById('tableRanking');
             tBody.innerHTML = '';
 
-            if (!peringkat || peringkat.length === 0) {
+            // Safety: pastikan peringkat adalah array
+            const rankingArr = Array.isArray(peringkat) ? peringkat : [];
+
+            if (rankingArr.length === 0) {
                 tBody.innerHTML = `
                     <tr>
                         <td colspan="3" class="py-4 text-center text-slate-400 text-[11px]">
-                            Belum ada data peringkat untuk kelas ini
+                            <div>Belum ada data peringkat untuk kelas ini</div>
+                            <button onclick="refreshRanking()" class="mt-2 text-[10px] font-bold text-sky-600 hover:text-sky-800 underline">
+                                Refresh Data Peringkat
+                            </button>
                         </td>
                     </tr>
                 `;
             } else {
-                peringkat.forEach((r, idx) => {
+                rankingArr.forEach((r, idx) => {
                     let md = idx === 0 ? "🥇 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : "";
-                    let isUserSiswaRow = (r.nama.toLowerCase() === siswa.nama.toLowerCase());
+                    let isUserSiswaRow = (r.nama && siswa.nama && r.nama.toLowerCase() === siswa.nama.toLowerCase());
 
                     let barisMarkup = `
                         <tr class="${isUserSiswaRow ? 'bg-sky-50 text-sky-800 font-bold' : 'hover:bg-slate-50'} transition">
                             <td class="py-2.5 text-center font-mono text-[11px]">${md || (idx + 1)}</td>
-                            <td class="py-2.5 item-value truncate max-w-[170px]">${escapeHtml(r.nama)} ${isUserSiswaRow ? '<span class="text-[8px] bg-sky-600 text-white px-1.5 py-0.5 rounded ml-1 font-bold">Kamu</span>' : ''}</td>
+                            <td class="py-2.5 item-value truncate max-w-[170px]">${escapeHtml(r.nama || '-')} ${isUserSiswaRow ? '<span class="text-[8px] bg-sky-600 text-white px-1.5 py-0.5 rounded ml-1 font-bold">Kamu</span>' : ''}</td>
                             <td class="py-2.5 text-right font-mono font-bold">${r.nilai}</td>
                         </tr>
                     `;
@@ -745,8 +752,53 @@
                     <span class="text-slate-400">dari ${userRank.total} siswa</span>
                     <span class="ml-2 text-slate-400">| Nilai: <strong class="font-mono text-slate-700">${userRank.nilai}</strong></span>
                 `;
+            } else if (userRank && userRank.rank <= 5) {
+                userRankInfo.classList.remove('hidden');
+                userRankInfo.innerHTML = `
+                    <span class="text-emerald-600 font-bold">🎉 Anda masuk Top 5! Rank ${userRank.rank} dari ${userRank.total} siswa</span>
+                `;
             } else {
                 userRankInfo.classList.add('hidden');
+            }
+        }
+
+        // ============================================================
+        // REFRESH RANKING (jika data tidak muncul)
+        // ============================================================
+        async function refreshRanking() {
+            const sesiSiswa = sessionStorage.getItem('sesiSiswa');
+            if (!sesiSiswa) {
+                showToast("Sesi tidak ditemukan. Silakan login ulang.", "error");
+                return;
+            }
+            const siswa = JSON.parse(sesiSiswa);
+            showToast("Memuat ulang data peringkat...", "info");
+
+            try {
+                const response = await fetch(BACKEND_GAS_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'login',
+                        kelas: siswa.kelas,
+                        nama: siswa.nama,
+                        password: sessionStorage.getItem('savedPassword') || '',
+                        meta: { ip: "-", device: "Refresh", browser: navigator.userAgent.substring(0, 50), provider: "-" }
+                    })
+                });
+                const callback = await response.json();
+                if (callback.status === "success") {
+                    sessionStorage.setItem('sesiSiswa', JSON.stringify(callback.siswa));
+                    sessionStorage.setItem('sesiRanking', JSON.stringify(callback.ranking));
+                    if (callback.userRank) {
+                        sessionStorage.setItem('sesiUserRank', JSON.stringify(callback.userRank));
+                    }
+                    alihkanHalamanNilai(callback.siswa, callback.ranking, callback.userRank, callback.totalSiswaKelas);
+                    showToast("Data peringkat berhasil dimuat ulang!", "success");
+                } else {
+                    showToast("Gagal refresh: " + (callback.message || "Unknown"), "error");
+                }
+            } catch (err) {
+                showToast("Error koneksi: " + err.message, "error");
             }
         }
 
@@ -817,6 +869,7 @@
             sessionStorage.removeItem('sesiSiswa');
             sessionStorage.removeItem('sesiRanking');
             sessionStorage.removeItem('sesiUserRank');
+            sessionStorage.removeItem('savedPassword');
             sesiSiswaAktif = null;
 
             document.getElementById('dashboardBox').classList.add('hidden');
