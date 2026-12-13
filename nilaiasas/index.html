@@ -358,7 +358,7 @@
     <!-- ====== FOOTER ====== -->
     <footer class="w-full text-center text-[11px] font-medium text-slate-400 py-4 mt-auto border-t border-slate-200/50 bg-white/40 backdrop-blur-sm fixed bottom-0 left-0 z-20">
         <div class="flex items-center justify-center gap-2 flex-wrap">
-            <span>Aplikasi Cek Nilai Asas Informatika v1.0.3</span>
+            <span>Aplikasi Cek Nilai Asas Informatika v1.0.4</span>
             <span class="text-slate-300">|</span>
             <span class="footer-link font-semibold" onclick="bukaAbout()">About</span>
             <span class="text-slate-300">|</span>
@@ -381,7 +381,7 @@
             <div class="bg-sky-50 border border-sky-100 rounded-2xl p-4 text-left space-y-2 text-xs text-slate-700">
                 <div class="flex justify-between">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Versi</span>
-                    <span class="font-semibold">1.0.3 (Auto-Refresh)</span>
+                    <span class="font-semibold">1.0.4 (New URL)</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Developer</span>
@@ -429,9 +429,9 @@
 
     <script>
         // ============================================================
-        // KONFIGURASI - URL WEB APP GOOGLE APPS SCRIPT
+        // KONFIGURASI - URL WEB APP GOOGLE APPS SCRIPT (UPDATED)
         // ============================================================
-        const BACKEND_GAS_URL = "https://script.google.com/macros/s/AKfycbz07uyEt--5WDOmBmnAkqEkfTeDyA6WCCOeELlOZWKxsneBh7CBC7Tbz-P-8_HyQ0Bc/exec";
+        const BACKEND_GAS_URL = "https://script.google.com/macros/s/AKfycbylvPsxvttbk3CuN3mkH9STKboAo1h0bGvyNwlSG-69Eo6K_LyEcOMNOAP63wlY_CtT/exec";
 
         // URL halaman remidi (jika di-host terpisah)
         // Default: remidi.html (di folder yang sama)
@@ -677,8 +677,8 @@
                 badge.innerText = "SUDAH REMIDI";
                 badge.className = "text-[10px] font-bold inline-block px-3 py-1 rounded-full mt-3 bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm";
 
-                infoSudahRemedi.classList.remove('hidden');
-                infoSudahRemedi.classList.add('bounce-in');
+                infoSudahRemidi.classList.remove('hidden');
+                infoSudahRemidi.classList.add('bounce-in');
                 infoRemidiDetail.innerHTML = `
                     Nilai remidi terakhir: <strong class="text-emerald-600">${siswa.nilaiRemidiSebelumnya || '-'}</strong><br/>
                     Tanggal: <strong>${siswa.tanggalRemidi || '-'}</strong><br/>
