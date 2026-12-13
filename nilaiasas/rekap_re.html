@@ -380,7 +380,7 @@
                 <div class="flex flex-wrap gap-2">
                     <button class="btn btn-amber" onclick="copyDaftarBelumRemidi()" id="btnCopyBelum">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M8 2a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V6.414A2 2 0 0015.414 5L13 2.586A2 2 0 0011.586 2H8z"/><path d="M4 6a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2v-1H6a2 2 0 01-2-2V6z"/></svg>
-                        Copy Daftar (No, Nama, Kelas)
+                        Copy Daftar (No, Nama)
                     </button>
                     <button class="btn btn-rose" onclick="downloadBelumRemidi()" id="btnDownloadBelum">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M3 17a1 1 0 011-1h10a1 1 0 010 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 012 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"/></svg>
@@ -865,7 +865,7 @@ async function copyToClipboard() {
 }
 
 // ============================================================
-// COPY DAFTAR BELUM REMIDI (Format: No, Nama, Kelas + Link)
+// COPY DAFTAR BELUM REMIDI (Format: No per kelas, Nama + Link)
 // ============================================================
 async function copyDaftarBelumRemidi() {
     const list = allData.filter(d =>
@@ -884,23 +884,27 @@ async function copyDaftarBelumRemidi() {
         grouped[d.kelas].push(d);
     });
 
-    // Format TSV: No, Nama, Kelas (urut 9A-9I), lalu di bawahnya link remidi
-    let tsv = 'No\tNama Siswa\tKelas\n';
+    // Format TSV:
+    // - Header "No\tNama Siswa" (tanpa kolom kelas)
+    // - Per kelas: separator "--- KELAS 9X ---", lalu nomor reset dari 1 per kelas
+    // - Format: "1.\tNAMA\t" (titik setelah angka, kelas tidak per baris siswa)
+    // - Di bawah: link remidi
+    let tsv = 'No\tNama Siswa\n';
 
-    let no = 1;
     Object.keys(grouped).sort().forEach(kelas => {
         const siswa = grouped[kelas];
         // Header pemisah kelas
-        tsv += `\t--- KELAS ${kelas} ---\t\n`;
+        tsv += `\t--- KELAS ${kelas} ---\n`;
+        let noKelas = 1;
         siswa.forEach(d => {
-            tsv += `${no}\t${d.nama}\t${d.kelas}\n`;
-            no++;
+            // Format: "1.\tNAMA\t" (titik setelah nomor, tidak ada kolom kelas)
+            tsv += `${noKelas}.\t${d.nama}\t\n`;
+            noKelas++;
         });
         tsv += '\n'; // baris kosong antar kelas
     });
 
     // Link remidi di paling bawah
-    tsv += '\n';
     tsv += 'Link Remidi Online:\n';
     tsv += LINK_REMIDI + '\n';
 
@@ -1136,6 +1140,7 @@ async function downloadPerKelas() {
 
         // ============================================================
         // SHEET "Belum Remidi" - Daftar siswa wajib remidi yang belum
+        // Format: No (reset per kelas), Nama Siswa, separator kelas
         // ============================================================
         const belumList = allData.filter(d =>
             d.nilaiAsas !== null && d.nilaiAsas < d.kkm && d.sudahRemidi === 'TIDAK'
@@ -1144,18 +1149,17 @@ async function downloadPerKelas() {
         const belumWs = wb.addWorksheet('Belum Remidi');
         belumWs.columns = [
             { width: 5, key: 'no' },
-            { width: 38, key: 'nama' },
-            { width: 10, key: 'kelas' }
+            { width: 42, key: 'nama' }
         ];
 
         // Title
-        belumWs.mergeCells('A1:C1');
+        belumWs.mergeCells('A1:B1');
         const tCell = belumWs.getCell('A1');
         tCell.value = 'DAFTAR SISWA BELUM REMIDI';
         tCell.font = { bold: true, size: 13, color: { argb: 'FFE11D48' } };
         tCell.alignment = { horizontal: 'center' };
 
-        belumWs.mergeCells('A2:C2');
+        belumWs.mergeCells('A2:B2');
         const sCell = belumWs.getCell('A2');
         sCell.value = 'Siswa dengan nilai di bawah KKM (78) yang belum mengerjakan remidial';
         sCell.font = { italic: true, size: 11, color: { argb: 'FF64748B' } };
@@ -1164,7 +1168,7 @@ async function downloadPerKelas() {
         belumWs.addRow([]);
 
         // Header
-        const belumHeader = belumWs.addRow(['No', 'Nama Siswa', 'Kelas']);
+        const belumHeader = belumWs.addRow(['No', 'Nama Siswa']);
         belumHeader.eachCell(cell => {
             cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE11D48' } };
@@ -1173,61 +1177,60 @@ async function downloadPerKelas() {
         });
         belumWs.getRow(belumHeader.number).height = 22;
 
-        // Data: group by kelas urut 9A-9I
+        // Data: group by kelas urut 9A-9I, nomor reset per kelas
         const belumGrouped = {};
         belumList.forEach(d => {
             if (!belumGrouped[d.kelas]) belumGrouped[d.kelas] = [];
             belumGrouped[d.kelas].push(d);
         });
 
-        let noBelum = 1;
         Object.keys(belumGrouped).sort().forEach(kelas => {
             const siswa = belumGrouped[kelas];
-            // Header pemisah kelas
-            const kelasHeaderRow = belumWs.addRow(['', `--- KELAS ${kelas} ---`, '']);
-            kelasHeaderRow.getCell(2).font = { bold: true, italic: true, color: { argb: 'FFBE123C' } };
-            kelasHeaderRow.getCell(2).alignment = { horizontal: 'center' };
-            kelasHeaderRow.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE7F3' } };
-            belumWs.mergeCells('A' + kelasHeaderRow.number + ':C' + kelasHeaderRow.number);
+            // Header pemisah kelas (merge A:B)
+            const kelasHeaderRow = belumWs.addRow([`--- KELAS ${kelas} ---`, '']);
+            kelasHeaderRow.getCell(1).font = { bold: true, italic: true, color: { argb: 'FFBE123C' }, size: 12 };
+            kelasHeaderRow.getCell(1).alignment = { horizontal: 'center' };
+            kelasHeaderRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE7F3' } };
+            belumWs.mergeCells('A' + kelasHeaderRow.number + ':B' + kelasHeaderRow.number);
 
-            // Data siswa
+            // Data siswa - nomor reset per kelas
+            let noKelas = 1;
             siswa.forEach(d => {
                 const row = belumWs.addRow({
-                    no: noBelum++,
-                    nama: d.nama,
-                    kelas: d.kelas
+                    no: noKelas + '.',
+                    nama: d.nama
                 });
                 row.eachCell(cell => {
                     cell.border = thinBorder();
                     cell.alignment = { vertical: 'middle' };
                 });
                 row.getCell(1).alignment = { horizontal: 'center' };
-                row.getCell(3).alignment = { horizontal: 'center' };
-                row.getCell(3).font = { bold: true, color: { argb: 'FFE11D48' } };
+                row.getCell(1).font = { bold: true, color: { argb: 'FFBE123C' } };
+                noKelas++;
             });
             belumWs.addRow([]);
         });
 
         // Total row
         if (belumList.length > 0) {
-            const totalRowB = belumWs.addRow(['', `TOTAL: ${belumList.length} siswa`, '']);
-            totalRowB.getCell(2).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-            totalRowB.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBE123C' } };
-            totalRowB.getCell(2).alignment = { horizontal: 'center' };
-            belumWs.mergeCells('A' + totalRowB.number + ':C' + totalRowB.number);
+            const totalRowB = belumWs.addRow([`TOTAL: ${belumList.length} siswa`, '']);
+            totalRowB.getCell(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            totalRowB.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBE123C' } };
+            totalRowB.getCell(1).alignment = { horizontal: 'center' };
+            belumWs.mergeCells('A' + totalRowB.number + ':B' + totalRowB.number);
         }
 
         // Link remidi di bawah
         belumWs.addRow([]);
         const lbLabel = belumWs.addRow(['Link Remidi:']);
         lbLabel.getCell(1).font = { bold: true, color: { argb: 'FFD97706' } };
-        belumWs.mergeCells('A' + lbLabel.number + ':C' + lbLabel.number);
+        belumWs.mergeCells('A' + lbLabel.number + ':B' + lbLabel.number);
 
         const lbLink = belumWs.addRow([LINK_REMIDI]);
         lbLink.getCell(1).value = { text: LINK_REMIDI, hyperlink: LINK_REMIDI };
         lbLink.getCell(1).font = { color: { argb: 'FF0284C7' }, underline: true, size: 12 };
         lbLink.getCell(1).alignment = { horizontal: 'left' };
-        belumWs.mergeCells('A' + lbLink.number + ':C' + lbLink.number);
+        belumWs.mergeCells('A' + lbLink.number + ':B' + lbLink.number);
 
         // Generate buffer & save
         const buffer = await wb.xlsx.writeBuffer();
