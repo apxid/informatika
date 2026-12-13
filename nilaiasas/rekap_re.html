@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rekap Nilai Asas Informatika Kelas 9 - SMPN 1 Moga</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<!-- SheetJS untuk baca Excel upload -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- ExcelJS untuk download Excel dengan styling cell (warna biru muda) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<!-- FileSaver untuk simpan blob -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
     body {
@@ -113,7 +118,6 @@
         to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #F1F5F9; }
     ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
@@ -139,6 +143,8 @@
     .btn-success:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
     .btn-amber { background: linear-gradient(to right, #F59E0B, #D97706); color: white; }
     .btn-amber:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); }
+    .btn-rose { background: linear-gradient(to right, #F43F5E, #E11D48); color: white; }
+    .btn-rose:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
 
     .stat-card {
@@ -149,7 +155,6 @@
         text-align: center;
     }
 
-    /* Filter button active */
     .filter-btn {
         padding: 6px 14px;
         border-radius: 8px;
@@ -166,6 +171,49 @@
         background: #0284C7;
         color: white;
         border-color: #0369A1;
+    }
+
+    /* Tab navigation */
+    .tab-btn {
+        padding: 10px 20px;
+        border-radius: 10px 10px 0 0;
+        font-size: 13px;
+        font-weight: 700;
+        background: #F1F5F9;
+        color: #475569;
+        border: 1px solid #E2E8F0;
+        border-bottom: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .tab-btn:hover { background: #E0F2FE; color: #0369A1; }
+    .tab-btn.active {
+        background: white;
+        color: #0284C7;
+        border-color: #BAE6FD;
+        border-bottom: 2px solid white;
+        margin-bottom: -1px;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Card siswa belum remidi */
+    .siswa-card {
+        background: white;
+        border: 1px solid #FECACA;
+        border-left: 4px solid #F43F5E;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 8px;
+        transition: all 0.2s;
+    }
+    .siswa-card:hover {
+        background: #FEF2F2;
+        transform: translateX(4px);
     }
 </style>
 </head>
@@ -198,10 +246,12 @@
             </div>
         </div>
 
-        <!-- Instruksi -->
         <div class="mt-4 bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-sky-800">
             <strong>Petunjuk:</strong> Klik "Upload Excel" → pilih file Database_Nilai_Asas_Remidi_Kelas9.xlsx → tabel otomatis tampil terurut per kelas.
-            Untuk paste ke Google Sheets/Excel: klik "Copy untuk Paste", lalu di spreadsheet klik kanan → Paste (Ctrl+V). Cell biru muda = nilai hasil remidial.
+            Ada 2 tab di atas: <strong>Rekap Nilai</strong> (semua siswa) & <strong>Belum Remidi</strong> (siswa wajib remidi yang belum mengerjakan, urut 9A-9I + link remidi).
+            <br>• <strong>Copy untuk Paste</strong>: Copy tabel rekap lengkap (semua kolom) untuk paste ke spreadsheet.
+            <br>• <strong>Download Excel per Kelas</strong>: Hasil Excel multi-sheet (REKAP + Kelas9A-9I + Belum Remidi), cell nilai hasil remidial <span style="background:#DBEAFE; padding:1px 4px; border-radius:3px;">berwarna biru muda</span>.
+            <br>• Tab Belum Remidi → <strong>Copy Daftar</strong>: Copy format sederhana (No, Nama, Kelas + link remidi di bawah) untuk broadcast WhatsApp/grup.
         </div>
     </header>
 
@@ -229,72 +279,139 @@
         </div>
     </div>
 
-    <!-- Filter -->
-    <div id="filterBox" class="glass-card rounded-2xl p-4 mb-4 hidden">
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider mr-2">Filter Kelas:</span>
-            <button class="filter-btn active" data-kelas="ALL" onclick="filterKelas('ALL')">Semua</button>
-            <div id="kelasFilters" class="flex flex-wrap gap-2"></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-slate-200">
-            <label class="flex items-center gap-2 text-xs">
-                <input type="checkbox" id="chkTuntas" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
-                <span>Tampilkan Tuntas (≥ KKM)</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs">
-                <input type="checkbox" id="chkBelum" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
-                <span>Tampilkan Belum Tuntas</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs">
-                <input type="checkbox" id="chkRemidi" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
-                <span>Tampilkan Sudah Remidi</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs">
-                <input type="checkbox" id="chkAsli" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
-                <span>Tampilkan Nilai Asli</span>
-            </label>
+    <!-- Tabs -->
+    <div id="tabsBox" class="hidden">
+        <div class="flex border-b border-slate-200 mb-0">
+            <button class="tab-btn active" data-tab="rekap" onclick="switchTab('rekap')">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M3 5a2 2 0 012-2h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm2 2v8h10V7H5z"/></svg>
+                Rekap Nilai
+            </button>
+            <button class="tab-btn" data-tab="belum" onclick="switchTab('belum')">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/></svg>
+                Belum Remidi
+                <span id="badgeBelum" class="ml-1 px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">0</span>
+            </button>
         </div>
     </div>
 
-    <!-- Legend -->
-    <div id="legendBox" class="glass-card rounded-2xl p-3 mb-4 hidden">
-        <div class="flex flex-wrap items-center gap-4 text-xs">
-            <span class="font-bold text-slate-600 uppercase tracking-wider">Keterangan Warna:</span>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 rounded border border-blue-300" style="background-color: #DBEAFE;"></div>
-                <span>Nilai hasil remidial (Sudah Remidi = YA)</span>
+    <!-- Tab: Rekap Nilai -->
+    <div id="tabRekap" class="tab-content active">
+        <!-- Filter -->
+        <div id="filterBox" class="glass-card rounded-2xl p-4 mb-4 mt-4 hidden">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-slate-600 uppercase tracking-wider mr-2">Filter Kelas:</span>
+                <button class="filter-btn active" data-kelas="ALL" onclick="filterKelas('ALL')">Semua</button>
+                <div id="kelasFilters" class="flex flex-wrap gap-2"></div>
             </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 rounded border border-rose-300" style="background-color: #FEE2E2;"></div>
-                <span>Nilai di bawah KKM</span>
+            <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-slate-200">
+                <label class="flex items-center gap-2 text-xs">
+                    <input type="checkbox" id="chkTuntas" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
+                    <span>Tampilkan Tuntas (≥ KKM)</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs">
+                    <input type="checkbox" id="chkBelum" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
+                    <span>Tampilkan Belum Tuntas</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs">
+                    <input type="checkbox" id="chkRemidi" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
+                    <span>Tampilkan Sudah Remidi</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs">
+                    <input type="checkbox" id="chkAsli" checked class="w-4 h-4 text-sky-600 rounded" onchange="renderTable()">
+                    <span>Tampilkan Nilai Asli</span>
+                </label>
             </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 rounded border border-emerald-300" style="background-color: #D1FAE5;"></div>
-                <span>Nilai tuntas (≥ KKM 78)</span>
+        </div>
+
+        <!-- Legend -->
+        <div id="legendBox" class="glass-card rounded-2xl p-3 mb-4 hidden">
+            <div class="flex flex-wrap items-center gap-4 text-xs">
+                <span class="font-bold text-slate-600 uppercase tracking-wider">Keterangan Warna:</span>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded border border-blue-300" style="background-color: #DBEAFE;"></div>
+                    <span>Nilai hasil remidial (Sudah Remidi = YA)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded border border-rose-300" style="background-color: #FEE2E2;"></div>
+                    <span>Nilai di bawah KKM</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded border border-emerald-300" style="background-color: #D1FAE5;"></div>
+                    <span>Nilai tuntas (≥ KKM 78)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabel Rekap -->
+        <div id="tableBox" class="glass-card rounded-2xl p-4 hidden">
+            <div class="overflow-x-auto" style="max-height: 70vh; overflow-y: auto;">
+                <table class="rekap-table" id="rekapTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">No</th>
+                            <th style="width: 60px;">Kelas</th>
+                            <th>Nama Siswa</th>
+                            <th style="width: 100px;">Jenis Kelamin</th>
+                            <th style="width: 90px;">Nilai Asas</th>
+                            <th style="width: 70px;">KKM</th>
+                            <th style="width: 90px;">Status</th>
+                            <th style="width: 90px;">Sudah Remidi</th>
+                            <th style="width: 90px;">Nilai Remidi</th>
+                            <th style="width: 110px;">Tanggal Remidi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
             </div>
         </div>
     </div>
 
-    <!-- Tabel -->
-    <div id="tableBox" class="glass-card rounded-2xl p-4 hidden">
-        <div class="overflow-x-auto" style="max-height: 70vh; overflow-y: auto;">
-            <table class="rekap-table" id="rekapTable">
-                <thead>
-                    <tr>
-                        <th style="width: 50px;">No</th>
-                        <th style="width: 60px;">Kelas</th>
-                        <th>Nama Siswa</th>
-                        <th style="width: 100px;">Jenis Kelamin</th>
-                        <th style="width: 90px;">Nilai Asas</th>
-                        <th style="width: 70px;">KKM</th>
-                        <th style="width: 90px;">Status</th>
-                        <th style="width: 90px;">Sudah Remidi</th>
-                        <th style="width: 90px;">Nilai Remidi</th>
-                        <th style="width: 110px;">Tanggal Remidi</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody"></tbody>
-            </table>
+    <!-- Tab: Belum Remidi -->
+    <div id="tabBelum" class="tab-content">
+        <div id="belumBox" class="glass-card rounded-2xl p-5 md:p-6 mt-4 hidden">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-rose-700 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/></svg>
+                        Daftar Siswa Belum Mengerjakan Remidi
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Siswa dengan nilai asas di bawah KKM (78) dan belum mengerjakan remidial</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button class="btn btn-amber" onclick="copyDaftarBelumRemidi()" id="btnCopyBelum">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M8 2a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V6.414A2 2 0 0015.414 5L13 2.586A2 2 0 0011.586 2H8z"/><path d="M4 6a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2v-1H6a2 2 0 01-2-2V6z"/></svg>
+                        Copy Daftar (No, Nama, Kelas)
+                    </button>
+                    <button class="btn btn-rose" onclick="downloadBelumRemidi()" id="btnDownloadBelum">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M3 17a1 1 0 011-1h10a1 1 0 010 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 012 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"/></svg>
+                        Download Excel Belum Remidi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistik Belum Remidi -->
+            <div id="belumStats" class="grid grid-cols-2 md:grid-cols-10 gap-2 mb-5"></div>
+
+            <!-- Daftar per kelas -->
+            <div id="belumList" class="space-y-4"></div>
+
+            <!-- Link Remidi Footer -->
+            <div class="mt-6 p-5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-amber-700 uppercase tracking-wider mb-1">Link Remidi Online</div>
+                        <div class="text-sm text-slate-700">Siswa yang belum remidi dapat mengerjakan remidial online melalui link berikut:</div>
+                    </div>
+                    <a href="https://tik-spensamo.blogspot.com/" target="_blank" rel="noopener"
+                       class="btn btn-amber inline-flex items-center gap-2 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg>
+                        tik-spensamo.blogspot.com
+                    </a>
+                </div>
+                <div class="mt-3 text-[11px] text-amber-700 bg-amber-100 rounded-lg p-2">
+                    <strong>Cara akses:</strong> Klik link di atas → Pilih kelas → Masukkan nama & token remidi yang diberikan guru
+                </div>
+            </div>
         </div>
     </div>
 
@@ -313,7 +430,7 @@
 
     <!-- Footer -->
     <footer class="text-center text-[11px] text-slate-400 mt-6 py-3">
-        Rekap Nilai Asas Informatika v1.0.0 | Dev by MB &copy; 2026 SMP Negeri 1 Moga
+        Rekap Nilai Asas Informatika v1.1.0 | Dev by MB &copy; 2026 SMP Negeri 1 Moga
     </footer>
 </div>
 
@@ -325,6 +442,20 @@ let allData = [];
 let kelasList = [];
 let currentFilter = 'ALL';
 const KKM_DEFAULT = 78;
+const LINK_REMIDI = 'https://tik-spensamo.blogspot.com/';
+
+// ============================================================
+// TAB SWITCHER
+// ============================================================
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => {
+        c.classList.toggle('active', c.id === 'tab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+    });
+    if (tab === 'belum') renderBelumRemidi();
+}
 
 // ============================================================
 // HANDLE FILE UPLOAD
@@ -339,6 +470,8 @@ function handleFileUpload(event) {
     document.getElementById('statsBox').classList.add('hidden');
     document.getElementById('filterBox').classList.add('hidden');
     document.getElementById('legendBox').classList.add('hidden');
+    document.getElementById('tabsBox').classList.add('hidden');
+    document.getElementById('belumBox').classList.add('hidden');
 
     const reader = new FileReader();
     reader.onload = function(e) {
@@ -356,14 +489,11 @@ function handleFileUpload(event) {
 }
 
 // ============================================================
-// PARSE SPREADSHEET - CARI SHEET DataSiswa
+// PARSE SPREADSHEET
 // ============================================================
 function parseSpreadsheet(workbook) {
-    // Cari sheet DataSiswa
     let sheetName = workbook.SheetNames.find(n => n.toLowerCase().includes('datasiswa'));
-    if (!sheetName) {
-        sheetName = workbook.SheetNames[0]; // fallback ke sheet pertama
-    }
+    if (!sheetName) sheetName = workbook.SheetNames[0];
 
     const sheet = workbook.Sheets[sheetName];
     if (!sheet) {
@@ -371,20 +501,16 @@ function parseSpreadsheet(workbook) {
         return;
     }
 
-    // Convert ke JSON dengan header
     const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
     if (rows.length < 2) {
         showToast('Data kosong', 'error');
         return;
     }
 
-    // Asumsi row 0 = header
-    const headers = rows[0];
     allData = [];
-
     for (let i = 1; i < rows.length; i++) {
         const row = rows[i];
-        if (!row[0] && !row[1]) continue; // skip empty
+        if (!row[0] && !row[1]) continue;
 
         const kelas = String(row[0] || '').trim();
         const nama = String(row[1] || '').trim();
@@ -409,34 +535,31 @@ function parseSpreadsheet(workbook) {
         });
     }
 
-    // Sort: per kelas, lalu per nama
     allData.sort((a, b) => {
         if (a.kelas !== b.kelas) return a.kelas.localeCompare(b.kelas);
         return a.nama.localeCompare(b.nama);
     });
 
-    // Daftar kelas unik
     kelasList = [...new Set(allData.map(d => d.kelas))].sort();
 
-    // Render UI
     renderStats();
     renderKelasFilters();
     renderTable();
+    renderBelumRemidi();
 
     document.getElementById('loadingBox').classList.add('hidden');
     document.getElementById('tableBox').classList.remove('hidden');
     document.getElementById('statsBox').classList.remove('hidden');
     document.getElementById('filterBox').classList.remove('hidden');
     document.getElementById('legendBox').classList.remove('hidden');
+    document.getElementById('tabsBox').classList.remove('hidden');
+    document.getElementById('belumBox').classList.remove('hidden');
     document.getElementById('btnCopy').disabled = false;
     document.getElementById('btnDownload').disabled = false;
 
     showToast(`Berhasil memuat ${allData.length} siswa dari ${kelasList.length} kelas`, 'success');
 }
 
-// ============================================================
-// PARSE NILAI (handle "", "*", null)
-// ============================================================
 function parseNilai(val) {
     if (val === null || val === undefined) return null;
     if (typeof val === 'number') return val;
@@ -446,9 +569,6 @@ function parseNilai(val) {
     return isNaN(n) ? null : n;
 }
 
-// ============================================================
-// FORMAT TANGGAL
-// ============================================================
 function formatDateCell(val) {
     if (!val) return '-';
     if (val instanceof Date) {
@@ -460,7 +580,6 @@ function formatDateCell(val) {
     }
     const s = String(val).trim();
     if (s === '' || s === '*') return '-';
-    // Coba format yyyy/mm/dd
     const m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
     if (m) return `${m[3].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[1]}`;
     return s;
@@ -480,6 +599,12 @@ function renderStats() {
     document.getElementById('statBelum').textContent = belum;
     document.getElementById('statRemidi').textContent = remidi;
     document.getElementById('statKelas').textContent = kelasList.length;
+
+    // Badge belum remidi (yang wajib tapi belum)
+    const belumRemidi = allData.filter(d =>
+        d.nilaiAsas !== null && d.nilaiAsas < d.kkm && d.sudahRemidi === 'TIDAK'
+    );
+    document.getElementById('badgeBelum').textContent = belumRemidi.length;
 }
 
 // ============================================================
@@ -507,13 +632,12 @@ function filterKelas(k) {
 }
 
 // ============================================================
-// RENDER TABLE
+// RENDER TABLE (Rekap Nilai)
 // ============================================================
 function renderTable() {
     const tbody = document.getElementById('tableBody');
     tbody.innerHTML = '';
 
-    // Filter data
     const showTuntas = document.getElementById('chkTuntas').checked;
     const showBelum = document.getElementById('chkBelum').checked;
     const showRemidi = document.getElementById('chkRemidi').checked;
@@ -521,14 +645,11 @@ function renderTable() {
 
     let filtered = allData.filter(d => {
         if (currentFilter !== 'ALL' && d.kelas !== currentFilter) return false;
-
         const isRemidi = d.sudahRemidi === 'YA';
         const isTuntas = d.nilaiAsas !== null && d.nilaiAsas >= d.kkm;
-
         if (isRemidi && !showRemidi) return false;
         if (!isRemidi && isTuntas && !showTuntas) return false;
         if (!isRemidi && !isTuntas && !showBelum) return false;
-
         return true;
     });
 
@@ -537,37 +658,30 @@ function renderTable() {
         return;
     }
 
-    // Group by kelas
     const grouped = {};
     filtered.forEach(d => {
         if (!grouped[d.kelas]) grouped[d.kelas] = [];
         grouped[d.kelas].push(d);
     });
 
-    let noUrut = 1;
     Object.keys(grouped).sort().forEach(kelas => {
-        // Header kelas
         const headerRow = document.createElement('tr');
         headerRow.className = 'kelas-header';
         headerRow.innerHTML = `<td colspan="10">KELOMPOK KELAS ${kelas} — ${grouped[kelas].length} siswa</td>`;
         tbody.appendChild(headerRow);
 
-        // Data siswa
         let noKelas = 1;
         grouped[kelas].forEach(d => {
             const tr = document.createElement('tr');
-
             const isRemidi = d.sudahRemidi === 'YA';
             const isTuntas = d.nilaiAsas !== null && d.nilaiAsas >= d.kkm;
             const isBelowKkm = d.nilaiAsas !== null && d.nilaiAsas < d.kkm;
 
-            // Class untuk cell nilai
             let nilaiClass = 'font-mono font-bold text-center';
             if (isRemidi) nilaiClass += ' cell-remidi';
             else if (isBelowKkm) nilaiClass += ' cell-below-kkm';
             else if (isTuntas) nilaiClass += ' text-emerald-600';
 
-            // Status
             let statusHtml = '';
             if (d.nilaiAsas === null) {
                 statusHtml = '<span class="text-xs text-slate-400">Belum Ada</span>';
@@ -577,7 +691,6 @@ function renderTable() {
                 statusHtml = '<span class="text-xs font-bold px-2 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">BELUM</span>';
             }
 
-            // Sudah remidi badge
             const remidiBadge = isRemidi
                 ? '<span class="text-xs font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">YA</span>'
                 : '<span class="text-xs text-slate-400">TIDAK</span>';
@@ -601,6 +714,102 @@ function renderTable() {
 }
 
 // ============================================================
+// RENDER BELUM REMIDI
+// ============================================================
+function renderBelumRemidi() {
+    const list = allData.filter(d =>
+        d.nilaiAsas !== null && d.nilaiAsas < d.kkm && d.sudahRemidi === 'TIDAK'
+    );
+
+    // Statistik per kelas
+    const statsBox = document.getElementById('belumStats');
+    statsBox.innerHTML = '';
+    kelasList.forEach(k => {
+        const count = list.filter(d => d.kelas === k).length;
+        const card = document.createElement('div');
+        card.className = 'stat-card ' + (count > 0 ? 'border-rose-200 bg-rose-50' : 'border-slate-200');
+        card.innerHTML = `
+            <div class="text-[10px] uppercase font-bold ${count > 0 ? 'text-rose-500' : 'text-slate-400'} tracking-wider">Kelas ${k}</div>
+            <div class="text-xl font-extrabold ${count > 0 ? 'text-rose-700' : 'text-slate-400'} font-mono mt-1">${count}</div>
+        `;
+        statsBox.appendChild(card);
+    });
+
+    // Daftar per kelas
+    const listBox = document.getElementById('belumList');
+    listBox.innerHTML = '';
+
+    if (list.length === 0) {
+        listBox.innerHTML = `
+            <div class="text-center py-8 bg-emerald-50 border border-emerald-200 rounded-2xl">
+                <svg class="w-12 h-12 text-emerald-500 mx-auto mb-3" fill="currentColor" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg>
+                <p class="text-base font-bold text-emerald-700">Semua siswa sudah mengerjakan remidi!</p>
+                <p class="text-xs text-emerald-600 mt-1">Tidak ada siswa wajib remidi yang belum mengerjakan</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Group by kelas
+    const grouped = {};
+    list.forEach(d => {
+        if (!grouped[d.kelas]) grouped[d.kelas] = [];
+        grouped[d.kelas].push(d);
+    });
+
+    // Render per kelas urut 9A-9I
+    Object.keys(grouped).sort().forEach(kelas => {
+        const siswa = grouped[kelas];
+        const section = document.createElement('div');
+        section.className = 'glass-card rounded-2xl p-4 border-l-4 border-l-rose-400 fade-in';
+
+        let siswaHtml = '';
+        let noKelas = 1;
+        siswa.forEach(d => {
+            siswaHtml += `
+                <div class="siswa-card flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 flex-1">
+                        <div class="w-7 h-7 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs">${noKelas}</div>
+                        <div class="flex-1">
+                            <div class="font-bold text-slate-800 text-sm">${escapeHtml(d.nama)}</div>
+                            <div class="text-[11px] text-slate-500">${d.gender}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-mono font-bold text-rose-600 text-base">${d.nilaiAsas}</div>
+                        <div class="text-[10px] text-slate-400">KKM: ${d.kkm}</div>
+                    </div>
+                </div>
+            `;
+            noKelas++;
+        });
+
+        section.innerHTML = `
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-rose-200">
+                <h3 class="font-extrabold text-rose-700 text-base uppercase tracking-wider">
+                    Kelas ${kelas}
+                </h3>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-300">
+                    ${siswa.length} siswa
+                </span>
+            </div>
+            <div class="space-y-2">${siswaHtml}</div>
+        `;
+        listBox.appendChild(section);
+    });
+
+    // Total count
+    const totalSection = document.createElement('div');
+    totalSection.className = 'mt-4 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-center';
+    totalSection.innerHTML = `
+        <div class="text-xs font-bold text-rose-700 uppercase tracking-wider mb-1">Total Siswa Belum Remidi</div>
+        <div class="text-3xl font-extrabold text-rose-700 font-mono">${list.length}</div>
+        <div class="text-[11px] text-rose-600 mt-1">dari ${allData.length} siswa total</div>
+    `;
+    listBox.appendChild(totalSection);
+}
+
+// ============================================================
 // ESCAPE HTML
 // ============================================================
 function escapeHtml(str) {
@@ -613,7 +822,7 @@ function escapeHtml(str) {
 }
 
 // ============================================================
-// COPY TO CLIPBOARD - Format TSV siap paste di spreadsheet
+// COPY TO CLIPBOARD
 // ============================================================
 async function copyToClipboard() {
     if (allData.length === 0) {
@@ -621,23 +830,18 @@ async function copyToClipboard() {
         return;
     }
 
-    // Header
     let tsv = 'No\tKelas\tNama\tJenis Kelamin\tNilai Asas\tKKM\tStatus\tSudah Remidi\tNilai Remidi\tTanggal Remidi\n';
-
     let no = 1;
     let currentKelas = '';
 
     allData.forEach(d => {
-        // Tambahkan baris separator kelas
         if (currentKelas !== d.kelas) {
             currentKelas = d.kelas;
             tsv += `\t=== KELAS ${d.kelas} ===\t\t\t\t\t\t\t\t\n`;
             no = 1;
         }
-
         const isTuntas = d.nilaiAsas !== null && d.nilaiAsas >= d.kkm;
         const status = d.nilaiAsas === null ? 'Belum Ada' : (isTuntas ? 'TUNTAS' : 'BELUM');
-
         tsv += `${no}\t${d.kelas}\t${d.nama}\t${d.gender}\t${d.nilaiAsas !== null ? d.nilaiAsas : ''}\t${d.kkm}\t${status}\t${d.sudahRemidi}\t${d.nilaiRemidi !== null ? d.nilaiRemidi : ''}\t${d.tanggalRemidi}\n`;
         no++;
     });
@@ -646,11 +850,8 @@ async function copyToClipboard() {
         await navigator.clipboard.writeText(tsv);
         showToast('Berhasil disalin! Klik kanan di spreadsheet → Paste (Ctrl+V)', 'success');
     } catch (err) {
-        // Fallback - textarea method
         const textarea = document.createElement('textarea');
         textarea.value = tsv;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
         document.body.appendChild(textarea);
         textarea.select();
         try {
@@ -664,105 +865,546 @@ async function copyToClipboard() {
 }
 
 // ============================================================
-// DOWNLOAD EXCEL PER KELAS (Sheet: Kelas9A, Kelas9B, dst)
+// COPY DAFTAR BELUM REMIDI (Format: No, Nama, Kelas + Link)
 // ============================================================
-function downloadPerKelas() {
+async function copyDaftarBelumRemidi() {
+    const list = allData.filter(d =>
+        d.nilaiAsas !== null && d.nilaiAsas < d.kkm && d.sudahRemidi === 'TIDAK'
+    );
+
+    if (list.length === 0) {
+        showToast('Tidak ada siswa belum remidi', 'info');
+        return;
+    }
+
+    // Group by kelas (urut 9A-9I)
+    const grouped = {};
+    list.forEach(d => {
+        if (!grouped[d.kelas]) grouped[d.kelas] = [];
+        grouped[d.kelas].push(d);
+    });
+
+    // Format TSV: No, Nama, Kelas (urut 9A-9I), lalu di bawahnya link remidi
+    let tsv = 'No\tNama Siswa\tKelas\n';
+
+    let no = 1;
+    Object.keys(grouped).sort().forEach(kelas => {
+        const siswa = grouped[kelas];
+        // Header pemisah kelas
+        tsv += `\t--- KELAS ${kelas} ---\t\n`;
+        siswa.forEach(d => {
+            tsv += `${no}\t${d.nama}\t${d.kelas}\n`;
+            no++;
+        });
+        tsv += '\n'; // baris kosong antar kelas
+    });
+
+    // Link remidi di paling bawah
+    tsv += '\n';
+    tsv += 'Link Remidi Online:\n';
+    tsv += LINK_REMIDI + '\n';
+
+    try {
+        await navigator.clipboard.writeText(tsv);
+        showToast(`Berhasil disalin! ${list.length} siswa belum remidi. Klik kanan di spreadsheet → Paste (Ctrl+V)`, 'success');
+    } catch (err) {
+        const textarea = document.createElement('textarea');
+        textarea.value = tsv;
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            document.execCommand('copy');
+            showToast(`Berhasil disalin! ${list.length} siswa belum remidi. Klik kanan di spreadsheet → Paste (Ctrl+V)`, 'success');
+        } catch (e) {
+            showToast('Gagal copy: ' + e.message, 'error');
+        }
+        document.body.removeChild(textarea);
+    }
+}
+
+// ============================================================
+// DOWNLOAD EXCEL PER KELAS (PAKAI EXCELJS - SUPPORT STYLING)
+// ============================================================
+async function downloadPerKelas() {
     if (allData.length === 0) {
         showToast('Belum ada data', 'error');
         return;
     }
 
-    const wb = XLSX.utils.book_new();
+    showToast('Sedang membuat Excel... Mohon tunggu', 'info');
 
-    // Group by kelas
-    const grouped = {};
-    allData.forEach(d => {
-        if (!grouped[d.kelas]) grouped[d.kelas] = [];
-        grouped[d.kelas].push(d);
-    });
+    try {
+        const ExcelJS = window.ExcelJS;
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Rekap Nilai Asas';
+        wb.created = new Date();
 
-    // Buat sheet per kelas
-    Object.keys(grouped).sort().forEach(kelas => {
-        const siswa = grouped[kelas];
-        const rows = [];
-
-        // Header
-        rows.push(['No', 'Kelas', 'Nama', 'Jenis Kelamin', 'Nilai Asas', 'KKM', 'Status', 'Sudah Remidi', 'Nilai Remidi', 'Tanggal Remidi']);
-
-        let no = 1;
-        siswa.forEach(d => {
-            const isTuntas = d.nilaiAsas !== null && d.nilaiAsas >= d.kkm;
-            const status = d.nilaiAsas === null ? 'Belum Ada' : (isTuntas ? 'TUNTAS' : 'BELUM');
-            rows.push([
-                no++,
-                d.kelas,
-                d.nama,
-                d.gender,
-                d.nilaiAsas !== null ? d.nilaiAsas : '',
-                d.kkm,
-                status,
-                d.sudahRemidi,
-                d.nilaiRemidi !== null ? d.nilaiRemidi : '',
-                d.tanggalRemidi
-            ]);
-        });
-
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-
-        // Set column widths
-        ws['!cols'] = [
-            { wch: 5 },   // No
-            { wch: 8 },   // Kelas
-            { wch: 35 },  // Nama
-            { wch: 13 },  // Gender
-            { wch: 11 },  // Nilai
-            { wch: 7 },   // KKM
-            { wch: 12 },  // Status
-            { wch: 13 },  // Sudah Remidi
-            { wch: 12 },  // Nilai Remidi
-            { wch: 14 }   // Tanggal
+        // ============================================================
+        // SHEET REKAP (pertama)
+        // ============================================================
+        const rekapWs = wb.addWorksheet('REKAP');
+        rekapWs.columns = [
+            { width: 12 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 18 }
         ];
 
-        // Apply styling via cell properties (XLSX community edition: limited)
-        // Kita tandai cell nilai yang remidi dengan warna biru muda
-        // Note: xlsx.community version tidak support style, perlu Pro atau workaround
-        // Workaround: tambahkan prefix "*" pada nilai remidi (visual marker)
+        // Title
+        rekapWs.mergeCells('A1:E1');
+        const titleCell = rekapWs.getCell('A1');
+        titleCell.value = 'REKAP NILAI ASAS INFORMATIKA KELAS 9 - SMPN 1 MOGA';
+        titleCell.font = { bold: true, size: 14, color: { argb: 'FF0284C7' } };
+        titleCell.alignment = { horizontal: 'center' };
 
-        // Tambahkan sheet
-        const sheetName = 'Kelas' + kelas;
-        XLSX.utils.book_append_sheet(wb, ws, sheetName);
-    });
+        rekapWs.mergeCells('A2:E2');
+        const subCell = rekapWs.getCell('A2');
+        subCell.value = 'Tahun Pelajaran 2026/2027';
+        subCell.font = { italic: true, size: 11, color: { argb: 'FF64748B' } };
+        subCell.alignment = { horizontal: 'center' };
 
-    // Tambah sheet REKAP di awal
-    const rekapRows = [['REKAP NILAI ASAS INFORMATIKA KELAS 9 - SMPN 1 MOGA']];
-    rekapRows.push([]);
-    rekapRows.push(['Kelas', 'Jumlah Siswa', 'Tuntas (≥ KKM)', 'Belum Tuntas', 'Sudah Remidi']);
-    kelasList.forEach(k => {
-        const siswa = allData.filter(d => d.kelas === k);
-        const tuntas = siswa.filter(d => d.nilaiAsas !== null && d.nilaiAsas >= d.kkm).length;
-        const belum = siswa.filter(d => d.nilaiAsas !== null && d.nilaiAsas < d.kkm).length;
-        const remidi = siswa.filter(d => d.sudahRemidi === 'YA').length;
-        rekapRows.push([k, siswa.length, tuntas, belum, remidi]);
-    });
-    rekapRows.push([]);
-    rekapRows.push(['TOTAL', allData.length,
-        allData.filter(d => d.nilaiAsas !== null && d.nilaiAsas >= d.kkm).length,
-        allData.filter(d => d.nilaiAsas !== null && d.nilaiAsas < d.kkm).length,
-        allData.filter(d => d.sudahRemidi === 'YA').length
-    ]);
+        rekapWs.addRow([]);
 
-    const rekapWs = XLSX.utils.aoa_to_sheet(rekapRows);
-    rekapWs['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(wb, rekapWs, 'REKAP');
+        // Header rekap
+        const rekapHeader = rekapWs.addRow(['Kelas', 'Jumlah Siswa', 'Tuntas (≥ KKM)', 'Belum Tuntas', 'Sudah Remidi']);
+        rekapHeader.eachCell(cell => {
+            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0284C7' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            cell.border = thinBorder();
+        });
 
-    // Pindahkan REKAP ke posisi pertama
-    wb.SheetNames.splice(wb.SheetNames.indexOf('REKAP'), 1);
-    wb.SheetNames.unshift('REKAP');
+        kelasList.forEach(k => {
+            const siswa = allData.filter(d => d.kelas === k);
+            const tuntas = siswa.filter(d => d.nilaiAsas !== null && d.nilaiAsas >= d.kkm).length;
+            const belum = siswa.filter(d => d.nilaiAsas !== null && d.nilaiAsas < d.kkm).length;
+            const remidi = siswa.filter(d => d.sudahRemidi === 'YA').length;
+            const row = rekapWs.addRow([k, siswa.length, tuntas, belum, remidi]);
+            row.eachCell((cell, colNumber) => {
+                cell.border = thinBorder();
+                cell.alignment = { horizontal: 'center' };
+                if (colNumber === 1) {
+                    cell.font = { bold: true, color: { argb: 'FF0284C7' } };
+                }
+            });
+        });
 
-    // Download
-    const filename = 'Rekap_Nilai_Asas_Kelas9_per_Kelas.xlsx';
-    XLSX.writeFile(wb, filename);
-    showToast(`Excel berhasil di-download: ${filename} (${kelasList.length + 1} sheet)`, 'success');
+        // Total row
+        const totalRow = rekapWs.addRow([
+            'TOTAL',
+            allData.length,
+            allData.filter(d => d.nilaiAsas !== null && d.nilaiAsas >= d.kkm).length,
+            allData.filter(d => d.nilaiAsas !== null && d.nilaiAsas < d.kkm).length,
+            allData.filter(d => d.sudahRemidi === 'YA').length
+        ]);
+        totalRow.eachCell(cell => {
+            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0369A1' } };
+            cell.alignment = { horizontal: 'center' };
+            cell.border = thinBorder();
+        });
+
+        // Link remidi di sheet rekap
+        rekapWs.addRow([]);
+        const linkRow = rekapWs.addRow(['Link Remidi:']);
+        linkRow.getCell(1).font = { bold: true, color: { argb: 'FFD97706' } };
+        rekapWs.mergeCells('A' + linkRow.number + ':E' + linkRow.number);
+
+        const linkCellRow = rekapWs.addRow([LINK_REMIDI]);
+        linkCellRow.getCell(1).value = { text: LINK_REMIDI, hyperlink: LINK_REMIDI };
+        linkCellRow.getCell(1).font = { color: { argb: 'FF0284C7' }, underline: true };
+        rekapWs.mergeCells('A' + linkCellRow.number + ':E' + linkCellRow.number);
+
+        // ============================================================
+        // SHEET PER KELAS (Kelas9A, Kelas9B, ..., Kelas9I)
+        // ============================================================
+        kelasList.forEach(kelas => {
+            const siswa = allData.filter(d => d.kelas === kelas);
+            const ws = wb.addWorksheet('Kelas' + kelas);
+
+            // Set columns
+            ws.columns = [
+                { width: 5, key: 'no' },
+                { width: 8, key: 'kelas' },
+                { width: 36, key: 'nama' },
+                { width: 14, key: 'gender' },
+                { width: 11, key: 'nilaiAsas' },
+                { width: 7, key: 'kkm' },
+                { width: 12, key: 'status' },
+                { width: 13, key: 'sudahRemidi' },
+                { width: 12, key: 'nilaiRemidi' },
+                { width: 14, key: 'tanggalRemidi' }
+            ];
+
+            // Header row
+            const headerRow = ws.addRow([
+                'No', 'Kelas', 'Nama', 'Jenis Kelamin', 'Nilai Asas', 'KKM', 'Status', 'Sudah Remidi', 'Nilai Remidi', 'Tanggal Remidi'
+            ]);
+            headerRow.eachCell(cell => {
+                cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0284C7' } };
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = thinBorder();
+            });
+            ws.getRow(1).height = 22;
+
+            // Data rows
+            let no = 1;
+            siswa.forEach(d => {
+                const isRemidi = d.sudahRemidi === 'YA';
+                const isTuntas = d.nilaiAsas !== null && d.nilaiAsas >= d.kkm;
+                const status = d.nilaiAsas === null ? 'Belum Ada' : (isTuntas ? 'TUNTAS' : 'BELUM');
+
+                const row = ws.addRow({
+                    no: no++,
+                    kelas: d.kelas,
+                    nama: d.nama,
+                    gender: d.gender,
+                    nilaiAsas: d.nilaiAsas !== null ? d.nilaiAsas : '',
+                    kkm: d.kkm,
+                    status: status,
+                    sudahRemidi: d.sudahRemidi,
+                    nilaiRemidi: d.nilaiRemidi !== null ? d.nilaiRemidi : '',
+                    tanggalRemidi: d.tanggalRemidi
+                });
+
+                // Border untuk semua cell
+                row.eachCell(cell => {
+                    cell.border = thinBorder();
+                    cell.alignment = { vertical: 'middle' };
+                });
+
+                // Center untuk kolom tertentu
+                row.getCell(1).alignment = { horizontal: 'center' };
+                row.getCell(2).alignment = { horizontal: 'center' };
+                row.getCell(4).alignment = { horizontal: 'center' };
+                row.getCell(5).alignment = { horizontal: 'center' };
+                row.getCell(6).alignment = { horizontal: 'center' };
+                row.getCell(7).alignment = { horizontal: 'center' };
+                row.getCell(8).alignment = { horizontal: 'center' };
+                row.getCell(9).alignment = { horizontal: 'center' };
+                row.getCell(10).alignment = { horizontal: 'center' };
+
+                // === STYLING CELL NILAI ASAS (kolom 5) ===
+                const nilaiCell = row.getCell(5);
+                if (isRemidi) {
+                    // Cell biru muda untuk nilai hasil remidial
+                    nilaiCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+                    nilaiCell.font = { bold: true, color: { argb: 'FF1E40AF' } };
+                } else if (d.nilaiAsas !== null && d.nilaiAsas < d.kkm) {
+                    // Cell merah muda untuk nilai di bawah KKM
+                    nilaiCell.font = { bold: true, color: { argb: 'FFDC2626' } };
+                } else if (isTuntas) {
+                    // Hijau untuk tuntas
+                    nilaiCell.font = { bold: true, color: { argb: 'FF059669' } };
+                }
+
+                // Status badge
+                const statusCell = row.getCell(7);
+                if (status === 'TUNTAS') {
+                    statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+                    statusCell.font = { bold: true, color: { argb: 'FF059669' } };
+                } else if (status === 'BELUM') {
+                    statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+                    statusCell.font = { bold: true, color: { argb: 'FFDC2626' } };
+                }
+
+                // Sudah Remidi badge
+                const remidiCell = row.getCell(8);
+                if (isRemidi) {
+                    remidiCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+                    remidiCell.font = { bold: true, color: { argb: 'FF1E40AF' } };
+                }
+
+                // Nilai Remidi cell
+                const nilaiRemidiCell = row.getCell(9);
+                if (isRemidi) {
+                    nilaiRemidiCell.font = { bold: true, color: { argb: 'FF1E40AF' } };
+                    nilaiRemidiCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+                }
+            });
+
+            // Freeze header row
+            ws.views = [{ state: 'frozen', ySplit: 1 }];
+
+            // Link remidi di bawah tabel
+            const emptyRow = ws.addRow([]);
+            ws.addRow(['Link Remidi:']).getCell(1).font = { bold: true, color: { argb: 'FFD97706' } };
+
+            const linkRowWs = ws.addRow([LINK_REMIDI]);
+            linkRowWs.getCell(1).value = { text: LINK_REMIDI, hyperlink: LINK_REMIDI };
+            linkRowWs.getCell(1).font = { color: { argb: 'FF0284C7' }, underline: true };
+            ws.mergeCells('A' + linkRowWs.number + ':J' + linkRowWs.number);
+        });
+
+        // ============================================================
+        // SHEET "Belum Remidi" - Daftar siswa wajib remidi yang belum
+        // ============================================================
+        const belumList = allData.filter(d =>
+            d.nilaiAsas !== null && d.nilaiAsas < d.kkm && d.sudahRemidi === 'TIDAK'
+        );
+
+        const belumWs = wb.addWorksheet('Belum Remidi');
+        belumWs.columns = [
+            { width: 5, key: 'no' },
+            { width: 38, key: 'nama' },
+            { width: 10, key: 'kelas' }
+        ];
+
+        // Title
+        belumWs.mergeCells('A1:C1');
+        const tCell = belumWs.getCell('A1');
+        tCell.value = 'DAFTAR SISWA BELUM REMIDI';
+        tCell.font = { bold: true, size: 13, color: { argb: 'FFE11D48' } };
+        tCell.alignment = { horizontal: 'center' };
+
+        belumWs.mergeCells('A2:C2');
+        const sCell = belumWs.getCell('A2');
+        sCell.value = 'Siswa dengan nilai di bawah KKM (78) yang belum mengerjakan remidial';
+        sCell.font = { italic: true, size: 11, color: { argb: 'FF64748B' } };
+        sCell.alignment = { horizontal: 'center' };
+
+        belumWs.addRow([]);
+
+        // Header
+        const belumHeader = belumWs.addRow(['No', 'Nama Siswa', 'Kelas']);
+        belumHeader.eachCell(cell => {
+            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE11D48' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            cell.border = thinBorder();
+        });
+        belumWs.getRow(belumHeader.number).height = 22;
+
+        // Data: group by kelas urut 9A-9I
+        const belumGrouped = {};
+        belumList.forEach(d => {
+            if (!belumGrouped[d.kelas]) belumGrouped[d.kelas] = [];
+            belumGrouped[d.kelas].push(d);
+        });
+
+        let noBelum = 1;
+        Object.keys(belumGrouped).sort().forEach(kelas => {
+            const siswa = belumGrouped[kelas];
+            // Header pemisah kelas
+            const kelasHeaderRow = belumWs.addRow(['', `--- KELAS ${kelas} ---`, '']);
+            kelasHeaderRow.getCell(2).font = { bold: true, italic: true, color: { argb: 'FFBE123C' } };
+            kelasHeaderRow.getCell(2).alignment = { horizontal: 'center' };
+            kelasHeaderRow.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE7F3' } };
+            belumWs.mergeCells('A' + kelasHeaderRow.number + ':C' + kelasHeaderRow.number);
+
+            // Data siswa
+            siswa.forEach(d => {
+                const row = belumWs.addRow({
+                    no: noBelum++,
+                    nama: d.nama,
+                    kelas: d.kelas
+                });
+                row.eachCell(cell => {
+                    cell.border = thinBorder();
+                    cell.alignment = { vertical: 'middle' };
+                });
+                row.getCell(1).alignment = { horizontal: 'center' };
+                row.getCell(3).alignment = { horizontal: 'center' };
+                row.getCell(3).font = { bold: true, color: { argb: 'FFE11D48' } };
+            });
+            belumWs.addRow([]);
+        });
+
+        // Total row
+        if (belumList.length > 0) {
+            const totalRowB = belumWs.addRow(['', `TOTAL: ${belumList.length} siswa`, '']);
+            totalRowB.getCell(2).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            totalRowB.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBE123C' } };
+            totalRowB.getCell(2).alignment = { horizontal: 'center' };
+            belumWs.mergeCells('A' + totalRowB.number + ':C' + totalRowB.number);
+        }
+
+        // Link remidi di bawah
+        belumWs.addRow([]);
+        const lbLabel = belumWs.addRow(['Link Remidi:']);
+        lbLabel.getCell(1).font = { bold: true, color: { argb: 'FFD97706' } };
+        belumWs.mergeCells('A' + lbLabel.number + ':C' + lbLabel.number);
+
+        const lbLink = belumWs.addRow([LINK_REMIDI]);
+        lbLink.getCell(1).value = { text: LINK_REMIDI, hyperlink: LINK_REMIDI };
+        lbLink.getCell(1).font = { color: { argb: 'FF0284C7' }, underline: true, size: 12 };
+        lbLink.getCell(1).alignment = { horizontal: 'left' };
+        belumWs.mergeCells('A' + lbLink.number + ':C' + lbLink.number);
+
+        // Generate buffer & save
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        saveAs(blob, 'Rekap_Nilai_Asas_Kelas9_per_Kelas.xlsx');
+
+        const totalSheets = kelasList.length + 2; // REKAP + per kelas + Belum Remidi
+        showToast(`Excel berhasil di-download (${totalSheets} sheet, cell remidi biru muda)`, 'success');
+    } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat Excel: ' + err.message, 'error');
+    }
+}
+
+// Helper untuk border tipis
+function thinBorder() {
+    return {
+        top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+    };
+}
+
+// ============================================================
+// DOWNLOAD EXCEL KHUSUS BELUM REMIDI
+// ============================================================
+async function downloadBelumRemidi() {
+    const list = allData.filter(d =>
+        d.nilaiAsas !== null && d.nilaiAsas < d.kkm && d.sudahRemidi === 'TIDAK'
+    );
+
+    if (list.length === 0) {
+        showToast('Tidak ada siswa belum remidi', 'info');
+        return;
+    }
+
+    showToast('Sedang membuat Excel belum remidi...', 'info');
+
+    try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Rekap Belum Remidi';
+        wb.created = new Date();
+
+        // Group by kelas
+        const grouped = {};
+        list.forEach(d => {
+            if (!grouped[d.kelas]) grouped[d.kelas] = [];
+            grouped[d.kelas].push(d);
+        });
+
+        // Sheet REKAP_BELUM
+        const rekapWs = wb.addWorksheet('REKAP_BELUM');
+        rekapWs.columns = [
+            { width: 12 }, { width: 15 }, { width: 15 }
+        ];
+
+        rekapWs.mergeCells('A1:C1');
+        const t1 = rekapWs.getCell('A1');
+        t1.value = 'DAFTAR SISWA BELUM REMIDI - NILAI ASAS INFORMATIKA KELAS 9';
+        t1.font = { bold: true, size: 13, color: { argb: 'FFE11D48' } };
+        t1.alignment = { horizontal: 'center' };
+
+        rekapWs.mergeCells('A2:C2');
+        const t2 = rekapWs.getCell('A2');
+        t2.value = 'SMP Negeri 1 Moga - Tahun Pelajaran 2026/2027';
+        t2.font = { italic: true, size: 11, color: { argb: 'FF64748B' } };
+        t2.alignment = { horizontal: 'center' };
+
+        rekapWs.addRow([]);
+        const headerRow = rekapWs.addRow(['Kelas', 'Jumlah Belum Remidi', 'Total Siswa']);
+        headerRow.eachCell(cell => {
+            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE11D48' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            cell.border = thinBorder();
+        });
+
+        kelasList.forEach(k => {
+            const belumCount = list.filter(d => d.kelas === k).length;
+            const totalCount = allData.filter(d => d.kelas === k).length;
+            const row = rekapWs.addRow([k, belumCount, totalCount]);
+            row.eachCell((cell, colNumber) => {
+                cell.border = thinBorder();
+                cell.alignment = { horizontal: 'center' };
+                if (colNumber === 1) cell.font = { bold: true, color: { argb: 'FFE11D48' } };
+            });
+        });
+
+        // Total row
+        const totalRow = rekapWs.addRow([
+            'TOTAL',
+            list.length,
+            allData.length
+        ]);
+        totalRow.eachCell(cell => {
+            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBE123C' } };
+            cell.alignment = { horizontal: 'center' };
+            cell.border = thinBorder();
+        });
+
+        // Link remidi
+        rekapWs.addRow([]);
+        const lr = rekapWs.addRow(['Link Remidi:']);
+        lr.getCell(1).font = { bold: true, color: { argb: 'FFD97706' } };
+        const lc = rekapWs.addRow([LINK_REMIDI]);
+        lc.getCell(1).value = { text: LINK_REMIDI, hyperlink: LINK_REMIDI };
+        lc.getCell(1).font = { color: { argb: 'FF0284C7' }, underline: true };
+        rekapWs.mergeCells('A' + lc.number + ':C' + lc.number);
+
+        // Sheet per kelas (Belum9A, Belum9B, ...)
+        Object.keys(grouped).sort().forEach(kelas => {
+            const siswa = grouped[kelas];
+            const ws = wb.addWorksheet('Belum' + kelas);
+            ws.columns = [
+                { width: 5, key: 'no' },
+                { width: 8, key: 'kelas' },
+                { width: 38, key: 'nama' },
+                { width: 14, key: 'gender' },
+                { width: 11, key: 'nilaiAsas' },
+                { width: 7, key: 'kkm' }
+            ];
+
+            const hRow = ws.addRow(['No', 'Kelas', 'Nama', 'Jenis Kelamin', 'Nilai Asas', 'KKM']);
+            hRow.eachCell(cell => {
+                cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE11D48' } };
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = thinBorder();
+            });
+
+            let no = 1;
+            siswa.forEach(d => {
+                const row = ws.addRow({
+                    no: no++,
+                    kelas: d.kelas,
+                    nama: d.nama,
+                    gender: d.gender,
+                    nilaiAsas: d.nilaiAsas,
+                    kkm: d.kkm
+                });
+                row.eachCell(cell => {
+                    cell.border = thinBorder();
+                    cell.alignment = { vertical: 'middle' };
+                });
+                row.getCell(1).alignment = { horizontal: 'center' };
+                row.getCell(2).alignment = { horizontal: 'center' };
+                row.getCell(4).alignment = { horizontal: 'center' };
+                row.getCell(5).alignment = { horizontal: 'center' };
+                row.getCell(6).alignment = { horizontal: 'center' };
+
+                // Cell nilai merah karena belum tuntas & belum remidi
+                const nilaiCell = row.getCell(5);
+                nilaiCell.font = { bold: true, color: { argb: 'FFDC2626' } };
+                nilaiCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+            });
+
+            ws.views = [{ state: 'frozen', ySplit: 1 }];
+
+            // Link remidi di bawah
+            ws.addRow([]);
+            ws.addRow(['Link Remidi:']).getCell(1).font = { bold: true, color: { argb: 'FFD97706' } };
+            const lrow = ws.addRow([LINK_REMIDI]);
+            lrow.getCell(1).value = { text: LINK_REMIDI, hyperlink: LINK_REMIDI };
+            lrow.getCell(1).font = { color: { argb: 'FF0284C7' }, underline: true };
+            ws.mergeCells('A' + lrow.number + ':F' + lrow.number);
+        });
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        saveAs(blob, 'Daftar_Belum_Remidi_Kelas9.xlsx');
+        showToast(`Excel belum remidi di-download (${list.length} siswa, ${Object.keys(grouped).length} kelas)`, 'success');
+    } catch (err) {
+        console.error(err);
+        showToast('Gagal: ' + err.message, 'error');
+    }
 }
 
 // ============================================================
@@ -783,14 +1425,13 @@ function showToast(msg, type) {
         t.style.opacity = '0';
         t.style.transform = 'translateX(100%)';
         setTimeout(() => t.remove(), 300);
-    }, 3000);
+    }, 3500);
 }
 
 // ============================================================
-// INIT - Auto load jika ada file di param URL
+// INIT
 // ============================================================
 window.addEventListener('DOMContentLoaded', () => {
-    // Tampilkan empty box
     document.getElementById('emptyBox').classList.remove('hidden');
 });
 </script>
