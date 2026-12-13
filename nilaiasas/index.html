@@ -340,6 +340,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div id="userRankInfo" class="hidden mt-3 pt-3 border-t border-slate-200 text-center text-[11px] text-slate-600"></div>
             </div>
 
             <button onclick="keluarSesi()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs py-3 rounded-xl font-semibold transition tracking-wide border border-slate-200 shadow-sm">
@@ -459,10 +460,12 @@
         function cekSesiSimpananSiswa() {
             const disimpanSiswa = sessionStorage.getItem('sesiSiswa');
             const disimpanRanking = sessionStorage.getItem('sesiRanking');
+            const disimpanUserRank = sessionStorage.getItem('sesiUserRank');
 
             if (disimpanSiswa && disimpanRanking) {
                 try {
-                    alihkanHalamanNilai(JSON.parse(disimpanSiswa), JSON.parse(disimpanRanking));
+                    const userRank = disimpanUserRank ? JSON.parse(disimpanUserRank) : null;
+                    alihkanHalamanNilai(JSON.parse(disimpanSiswa), JSON.parse(disimpanRanking), userRank);
                 } catch (e) {
                     sessionStorage.clear();
                 }
@@ -593,12 +596,17 @@
                     // Simpan sesi
                     sessionStorage.setItem('sesiSiswa', JSON.stringify(callback.siswa));
                     sessionStorage.setItem('sesiRanking', JSON.stringify(callback.ranking));
+                    if (callback.userRank) {
+                        sessionStorage.setItem('sesiUserRank', JSON.stringify(callback.userRank));
+                    } else {
+                        sessionStorage.removeItem('sesiUserRank');
+                    }
                     sesiSiswaAktif = callback.siswa;
 
                     // Animasi transisi
                     showToast("Login berhasil!", "success");
                     setTimeout(() => {
-                        alihkanHalamanNilai(callback.siswa, callback.ranking);
+                        alihkanHalamanNilai(callback.siswa, callback.ranking, callback.userRank, callback.totalSiswaKelas);
                     }, 600);
                 } else if (callback.status === "belum_siap") {
                     err.className = "text-left bg-amber-50 text-amber-700 p-4 rounded-xl border border-amber-200 space-y-1.5 transition-all duration-300 shadow-sm slide-up";
@@ -623,7 +631,7 @@
         // ============================================================
         // ALIHKAN HALAMAN KE DASHBOARD NILAI
         // ============================================================
-        function alihkanHalamanNilai(siswa, peringkat) {
+        function alihkanHalamanNilai(siswa, peringkat, userRank, totalSiswaKelas) {
             document.getElementById('loginBox').classList.add('hidden');
             const dashBox = document.getElementById('dashboardBox');
             dashBox.classList.remove('hidden');
@@ -703,19 +711,43 @@
             const tBody = document.getElementById('tableRanking');
             tBody.innerHTML = '';
 
-            peringkat.forEach((r, idx) => {
-                let md = idx === 0 ? "🥇 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : "";
-                let isUserSiswaRow = (r.nama.toLowerCase() === siswa.nama.toLowerCase());
-
-                let barisMarkup = `
-                    <tr class="${isUserSiswaRow ? 'bg-sky-50 text-sky-800 font-bold' : 'hover:bg-slate-50'} transition">
-                        <td class="py-2.5 text-center font-mono text-[11px]">${md || (idx + 1)}</td>
-                        <td class="py-2.5 item-value truncate max-w-[170px]">${r.nama} ${isUserSiswaRow ? '<span class="text-[8px] bg-sky-600 text-white px-1.5 py-0.5 rounded ml-1 font-bold">Kamu</span>' : ''}</td>
-                        <td class="py-2.5 text-right font-mono font-bold">${r.nilai}</td>
+            if (!peringkat || peringkat.length === 0) {
+                tBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-4 text-center text-slate-400 text-[11px]">
+                            Belum ada data peringkat untuk kelas ini
+                        </td>
                     </tr>
                 `;
-                tBody.innerHTML += barisMarkup;
-            });
+            } else {
+                peringkat.forEach((r, idx) => {
+                    let md = idx === 0 ? "🥇 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : "";
+                    let isUserSiswaRow = (r.nama.toLowerCase() === siswa.nama.toLowerCase());
+
+                    let barisMarkup = `
+                        <tr class="${isUserSiswaRow ? 'bg-sky-50 text-sky-800 font-bold' : 'hover:bg-slate-50'} transition">
+                            <td class="py-2.5 text-center font-mono text-[11px]">${md || (idx + 1)}</td>
+                            <td class="py-2.5 item-value truncate max-w-[170px]">${escapeHtml(r.nama)} ${isUserSiswaRow ? '<span class="text-[8px] bg-sky-600 text-white px-1.5 py-0.5 rounded ml-1 font-bold">Kamu</span>' : ''}</td>
+                            <td class="py-2.5 text-right font-mono font-bold">${r.nilai}</td>
+                        </tr>
+                    `;
+                    tBody.innerHTML += barisMarkup;
+                });
+            }
+
+            // Tampilkan posisi user jika tidak masuk top 5
+            const userRankInfo = document.getElementById('userRankInfo');
+            if (userRank && userRank.rank > 5) {
+                userRankInfo.classList.remove('hidden');
+                userRankInfo.innerHTML = `
+                    <span class="text-slate-500">Posisi Anda:</span>
+                    <strong class="text-sky-700 mx-1">Rank ${userRank.rank}</strong>
+                    <span class="text-slate-400">dari ${userRank.total} siswa</span>
+                    <span class="ml-2 text-slate-400">| Nilai: <strong class="font-mono text-slate-700">${userRank.nilai}</strong></span>
+                `;
+            } else {
+                userRankInfo.classList.add('hidden');
+            }
         }
 
         // ============================================================
@@ -784,6 +816,7 @@
         function keluarSesi() {
             sessionStorage.removeItem('sesiSiswa');
             sessionStorage.removeItem('sesiRanking');
+            sessionStorage.removeItem('sesiUserRank');
             sesiSiswaAktif = null;
 
             document.getElementById('dashboardBox').classList.add('hidden');
@@ -791,6 +824,21 @@
             document.getElementById('password').value = "";
             resetTombolUtama(document.getElementById('btnSubmit'));
             showToast("Anda telah keluar.", "info");
+        }
+
+        // ============================================================
+        // HELPER: ERROR MESSAGE
+        // ============================================================
+        // ============================================================
+        // HELPER: ESCAPE HTML (cegah XSS)
+        // ============================================================
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
         // ============================================================
