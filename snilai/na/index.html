@@ -180,6 +180,22 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
   background:#fff;color:var(--ink);cursor:pointer;font-weight:600}
 .btn-mini:hover{background:var(--brand-soft);border-color:var(--brand)}
 @media (max-width:640px){.app-head{flex-direction:column;align-items:stretch}.head-actions{justify-content:flex-end}}
+/* Modal Paste */
+.paste-modal{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;
+  background:rgba(15,23,42,.55);padding:20px}
+.paste-modal[hidden]{display:none}
+.paste-card{background:#fff;border-radius:14px;padding:22px 22px 18px;width:100%;max-width:480px;
+  box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.paste-card h3{margin:0 0 6px;font-size:1.15rem;color:var(--ink)}
+.paste-card .muted{font-size:.85rem;margin:0 0 12px;line-height:1.45}
+.paste-card textarea{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.9rem;padding:10px 12px;border:1px solid var(--line);border-radius:8px;resize:vertical;min-height:160px;
+  background:#f8fafc;color:var(--ink)}
+.paste-card textarea:focus{outline:2px solid var(--brand);border-color:var(--brand)}
+.paste-card .btn-row{margin-top:12px}
+.paste-info{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.45}
+.paste-info code{background:#f1f5f9;border:1px solid var(--line);border-radius:4px;padding:1px 6px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82em}
 </style>
 </head>
 <body>
@@ -289,10 +305,11 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
         <span style="background:var(--edit);border:1px solid var(--edit-border);padding:0 6px;border-radius:4px">Smt6</span> dapat diisi. Smt1–4 hanya tampilan.</div>
     </div>
     <div class="suggest-bar">
+      <button class="btn" onclick="pasteSmt5()">📋 Paste ke Smt5</button>
       <button class="btn" onclick="suggestGrades()">🔮 Sarankan Smt5 &amp; Smt6</button>
       <button class="btn secondary" onclick="clearSuggested()">🧹 Hapus saran nilai</button>
       <button class="btn" onclick="autofillTP()">⚡ Auto-fill TP (T/R)</button>
-      <span class="suggest-note muted">Saran nilai = tren regresi Smt1–4. Auto-fill TP = T/R per siswa (minimal 1 T + 1 R; nilai 100 → semua T). Sel <span class="sugg-swatch">kuning</span> = saran nilai.</span>
+      <span class="suggest-note muted"><strong>Paste ke Smt5</strong> = tempel nilai dari Excel (1 kolom/1 baris). <strong>Auto-fill TP</strong> = isi T/R untuk TP.9116, TP.9117, TP.9119 berdasarkan nilai Smt5 (minimal 1 T + 1 R; nilai 100 → semua T). Sel <span class="sugg-swatch">kuning</span> = saran nilai.</span>
     </div>
     <div class="table-scroll" id="tableWrap"></div>
     <div class="btn-row">
@@ -310,13 +327,30 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
         <li>Klik <strong>PROSES</strong>. Aplikasi membaca seluruh kelas yang ditemukan.</li>
         <li>Pilih <strong>Kelas</strong> dan <strong>Mata Pelajaran</strong>, lalu klik <strong>TAMPILKAN TABEL</strong>.</li>
         <li>Tabel menampilkan nilai Smt1–Smt6. <strong>Smt5 dan Smt6</strong> dapat diisi (sesuai kebutuhan input semester berjalan).</li>
+        <li><strong>Isi Smt5 dengan cepat:</strong> Copy nilai dari MS Excel (1 kolom = 1 nilai per baris, atau 1 baris = nilai dipisah Tab), lalu klik <strong>📋 Paste ke Smt5</strong>. Aplikasi otomatis membaca clipboard dan mengisi nilai per siswa berurutan. (Bila akses clipboard ditolak, muncul kotak tempel manual — tekan Ctrl+V di situ lalu <strong>Terapkan ke Smt5</strong>.)</li>
+        <li><strong>Auto-fill T/R TP:</strong> Klik <strong>⚡ Auto-fill TP</strong> untuk mengisi penanda <strong>T</strong> (Tercapai) / <strong>R</strong> (Perlu peningkatan) pada <strong>TP.9116, TP.9117, TP.9119</strong> berdasarkan nilai Smt5. Setiap baris minimal 1 T + 1 R; nilai 100 → semua T. TP.9118 tidak diisi oleh auto-fill.</li>
         <li>(Opsional) Klik <strong>🔮 Sarankan Smt5 &amp; Smt6</strong> untuk mengisi otomatis sel kosong berdasarkan <strong>tren regresi linear Smt1–4</strong>. Sel saran berwarna <span class="sugg-swatch">kuning</span> — periksa &amp; sesuaikan bila perlu; klik <strong>🧹 Hapus saran</strong> untuk membuang saran yang belum diedit.</li>
-        <li>(Opsional) Atur <strong>Tujuan Pembelajaran (TP)</strong> (bawaan 4: TP.9116–TP.9119) dan tandai setiap TP per siswa sebagai <strong>T</strong> (Tercapai) atau <strong>R</strong> (Perlu peningkatan). Klik <strong>⚡ Auto-fill TP</strong> untuk mengisi otomatis (minimal 1 T + 1 R; nilai 100 → semua T).</li>
-        <li>Klik <strong>SIMPAN</strong>, lalu <strong>DOWNLOAD EXCEL</strong>. File <code>f_nilai_ KELAS .. _Mapel.xlsx</code> mengikuti format import rapor terlampir.</li>
+        <li>Klik <strong>SIMPAN</strong>, lalu <strong>DOWNLOAD EXCEL</strong>. File <code>f_nilai_ KELAS .. _Mapel_edit.xlsx</code> (dengan tambahan <code>_edit</code>) mengikuti format import rapor terlampir.</li>
       </ol>
     </div>
   </section>
 </main>
+
+<!-- Modal Paste ke Smt5 -->
+<div id="pasteModal" class="paste-modal" hidden>
+  <div class="paste-card">
+    <h3>📋 Paste Nilai ke Smt5</h3>
+    <p class="muted">Tempel (Ctrl+V / Cmd+V) nilai dari Excel di kotak di bawah, lalu klik <strong>Terapkan ke Smt5</strong>. Nilai akan terisi ke kolom Smt5 per siswa berurutan (sesuai urutan baris).</p>
+    <textarea id="pasteTextarea" rows="9" placeholder="Contoh (1 kolom Excel, 1 nilai per baris):&#10;85&#10;90&#10;78&#10;92&#10;...&#10;&#10;Atau (1 baris Excel, nilai dipisah Tab):&#10;85&#9;90&#9;78&#9;92&#9;..."></textarea>
+    <div class="paste-info">
+      Format yang dideteksi otomatis: <code>1 kolom</code> (1 nilai per baris), <code>1 baris</code> (nilai dipisah Tab), atau <code>blok multi-kolom</code> (nilai di kolom terakhir). Hanya angka 0–100 yang diambil. Nilai di luar jumlah siswa akan dilewati.
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="applyPasteModal()">Terapkan ke Smt5</button>
+      <button class="btn secondary" onclick="closePasteModal()">Batal</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -1037,6 +1071,139 @@ function updateSummary() {
     `Smt5 terisi: <strong>${filled5}/${total}</strong> &nbsp;•&nbsp; Smt6 terisi: <strong>${filled6}/${total}</strong>`;
 }
 
+/* ---------- Paste nilai Smt5 dari Excel ---------- */
+/* Coba parse angka dari token string. Menerima format:
+   - "85" / "85.5" / "85,5" (koma desimal Indonesia) → angka
+   - "Nilai" / "" / teks lain → null (diabaikan)
+*/
+function tryParseGrade(s) {
+  if (s == null) return null;
+  s = String(s).trim();
+  if (s === '') return null;
+  // Ganti koma desimal Indonesia dengan titik
+  s = s.replace(',', '.');
+  // Ambil hanya karakter numerik, titik, minus
+  s = s.replace(/[^\d.\-]/g, '');
+  if (s === '' || s === '-' || s === '.') return null;
+  const n = parseFloat(s);
+  if (isNaN(n)) return null;
+  return Math.round(n);
+}
+
+/* Parse clipboard text → daftar nilai 0–100 berurutan.
+   Mendukung 3 format copy Excel:
+   1. 1 kolom (1 nilai per baris, dipisah newline)
+   2. 1 baris (nilai dipisah Tab)
+   3. Blok multi-kolom (No/Nama/Nilai → ambil kolom terakhir yang berisi angka per baris)
+*/
+function parseClipboardGrades(text) {
+  if (!text) return [];
+  // Normalisasi line ending
+  text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = text.split('\n').map(l => l.replace(/\t$/, '')).filter(l => l.trim() !== '');
+  if (lines.length === 0) return [];
+
+  const grades = [];
+
+  if (lines.length === 1) {
+    // Kasus 1 baris: nilai dipisah Tab atau spasi → ambil semua angka 0–100
+    const parts = lines[0].split(/[\t]+/).map(p => p.trim()).filter(p => p !== '');
+    // Bila hanya 1 bagian tanpa Tab, coba pecah dengan spasi
+    const tokens = parts.length > 1 ? parts : lines[0].split(/\s+/).map(p => p.trim()).filter(p => p !== '');
+    for (const tok of tokens) {
+      const n = tryParseGrade(tok);
+      if (n !== null && n >= 0 && n <= 100) grades.push(n);
+    }
+  } else {
+    // Kasus multi-baris (1 kolom atau blok): per baris ambil 1 nilai
+    for (const line of lines) {
+      const parts = line.split(/\t+/).map(p => p.trim()).filter(p => p !== '');
+      if (parts.length === 0) continue;
+      if (parts.length === 1) {
+        // 1 kolom: ambil langsung
+        const n = tryParseGrade(parts[0]);
+        if (n !== null && n >= 0 && n <= 100) grades.push(n);
+      } else {
+        // Blok multi-kolom: ambil nilai angka di kolom TERAKHIR (asumsi: kolom nilai ada di kanan)
+        let found = null;
+        for (let k = parts.length - 1; k >= 0; k--) {
+          const n = tryParseGrade(parts[k]);
+          if (n !== null && n >= 0 && n <= 100) { found = n; break; }
+        }
+        if (found !== null) grades.push(found);
+      }
+    }
+  }
+  return grades;
+}
+
+function pasteSmt5() {
+  if (currentClass == null) { toast('Tampilkan tabel kelas & mapel dulu.', 'warn'); return; }
+  // Coba baca clipboard langsung (butuh HTTPS & user gesture — klik tombol = gesture)
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(function (text) {
+      if (text && text.trim()) {
+        applyPasteToSmt5(text);
+      } else {
+        showPasteModal();
+      }
+    }).catch(function () {
+      // Permission ditolak / konteks tidak aman → fallback ke modal textarea
+      showPasteModal();
+    });
+  } else {
+    showPasteModal();
+  }
+}
+
+function showPasteModal() {
+  const m = document.getElementById('pasteModal');
+  if (!m) return;
+  m.hidden = false;
+  const ta = document.getElementById('pasteTextarea');
+  if (ta) { ta.value = ''; setTimeout(function () { ta.focus(); }, 50); }
+}
+
+function closePasteModal() {
+  const m = document.getElementById('pasteModal');
+  if (m) m.hidden = true;
+  const ta = document.getElementById('pasteTextarea');
+  if (ta) ta.value = '';
+}
+
+function applyPasteModal() {
+  const ta = document.getElementById('pasteTextarea');
+  const text = ta ? ta.value : '';
+  closePasteModal();
+  applyPasteToSmt5(text);
+}
+
+function applyPasteToSmt5(text) {
+  if (!text || !text.trim()) { toast('Tidak ada nilai untuk dipaste.', 'warn'); return; }
+  const grades = parseClipboardGrades(text);
+  if (grades.length === 0) {
+    toast('Tidak ada angka 0–100 terdeteksi di data paste. Periksa format copy dari Excel.', 'warn');
+    return;
+  }
+  const cd = classData[currentClass];
+  const saved = savedGrades[getKey()];
+  const total = cd.students.length;
+  let filled = 0;
+  for (let i = 0; i < total && i < grades.length; i++) {
+    if (!saved.students[i]) saved.students[i] = { smt5: '', smt6: '', tp: [] };
+    saved.students[i].smt5 = String(grades[i]);
+    saved.students[i].smt5Suggested = false; // hasil paste = nilai manual, bukan saran
+    filled++;
+  }
+  renderTable();
+  updateSummary();
+  let msg = filled + ' nilai Smt5 terisi dari paste.';
+  if (grades.length > total) msg += ' (' + (grades.length - total) + ' nilai dilewati — jumlah siswa ' + total + ').';
+  else if (grades.length < total) msg += ' (' + (total - grades.length) + ' siswa masih kosong).';
+  msg += ' Klik ⚡ Auto-fill TP untuk mengisi T/R TP.9116, TP.9117, TP.9119.';
+  toast(msg, 'ok');
+}
+
 /* ---------- Saran nilai Smt5 & Smt6 (forecast dari tren Smt1–4) ---------- */
 function isReal(v) { return v !== null && v !== '' && !isNaN(+v); }
 function isEmpty(x) { return x == null || x === ''; }
@@ -1170,30 +1337,51 @@ function nilaiRaporOf(cd, subj, saved, i) {
   return v == null ? null : +v;
 }
 
+/* Auto-fill penanda TP (T/R) per siswa berdasarkan nilai Smt5.
+   Perubahan sesuai permintaan:
+   - Sumber nilai acuan = Smt5 (nilai yang baru di-paste / diinput)
+   - Hanya mengisi TP.9116, TP.9117, TP.9119 (TP.9118 dan TP lain TIDAK diisi)
+   - Setiap baris minimal 1 T + 1 R (untuk nilai < 100)
+   - nilai = 100 → semua TP target ditandai T (sesuai aturan validasi)
+   - nilai kosong → siswa dilewati
+*/
 function autofillTP() {
   if (currentClass == null) { toast('Tampilkan tabel kelas & mapel dulu.', 'warn'); return; }
   const cd = classData[currentClass];
-  const subj = cd.subjects[currentSubjectIdx];
   const saved = savedGrades[getKey()];
-  const nTP = saved.tps.length;
-  if (nTP < 2) { toast('Tambah minimal 2 TP sebelum auto-fill.', 'warn'); return; }
-  // Konfirmasi bila sudah ada penanda — auto-fill akan menimpa.
+  // Target TP yang akan diisi: hanya TP.9116, TP.9117, TP.9119
+  const TARGET_CODES = ['TP.9116', 'TP.9117', 'TP.9119'];
+  const targetIdx = [];
+  saved.tps.forEach((tp, i) => {
+    if (tp && TARGET_CODES.indexOf(tp.code) !== -1) targetIdx.push(i);
+  });
+  const nTP = targetIdx.length;
+  if (nTP < 2) {
+    toast('TP.9116, TP.9117, TP.9119 tidak ditemukan di daftar TP. Pastikan ketiga kode TP ada (cek editor TP).', 'warn');
+    return;
+  }
+  // Konfirmasi bila sudah ada penanda pada TP target — auto-fill akan menimpa.
   let marked = 0;
   Object.keys(saved.students).forEach(i => {
-    (saved.students[i].tp || []).forEach(v => { if (v === 'T' || v === 'R') marked++; });
+    const tpArr = saved.students[i].tp || [];
+    targetIdx.forEach(idx => { if (tpArr[idx] === 'T' || tpArr[idx] === 'R') marked++; });
   });
-  if (marked > 0 && !confirm('Auto-fill akan menimpa penanda TP (T/R) semua siswa saat ini. Lanjutkan?')) return;
+  if (marked > 0 && !confirm('Auto-fill akan menimpa penanda T/R untuk TP.9116, TP.9117, TP.9119 semua siswa. Lanjutkan?')) return;
+
   let done = 0, skipped = 0;
   cd.students.forEach((st, i) => {
     if (!saved.students[i]) saved.students[i] = { smt5: '', smt6: '', tp: [] };
     const sg = saved.students[i];
-    const nilai = nilaiRaporOf(cd, subj, saved, i);
-    if (nilai == null) { skipped++; return; }
+    // Acuan: nilai Smt5 (hasil paste / input manual)
+    const raw = sg.smt5;
+    const nilai = (raw === '' || raw == null) ? null : +raw;
+    if (nilai == null || isNaN(nilai)) { skipped++; return; }
+
     let nT;
     if (nilai >= 100) {
       nT = nTP;                      // semua T (valid untuk nilai 100)
     } else {
-      if (nilai >= 90)      nT = nTP - 1;          // mis. 4 TP → 3 T + 1 R
+      if (nilai >= 90)      nT = nTP - 1;          // mis. 3 TP → 2 T + 1 R
       else if (nilai >= 80) nT = Math.max(1, nTP - 2);
       else if (nilai >= 70) nT = Math.max(1, nTP - 3);
       else                  nT = 1;                // minimal 1 T
@@ -1206,16 +1394,18 @@ function autofillTP() {
     // Acak urutan supaya T/R tersebar alami antar TP (bukan selalu T di depan).
     for (let t = marks.length - 1; t > 0; t--) {
       const j = Math.floor(Math.random() * (t + 1));
-      [marks[t], marks[j]] = [marks[j], marks[t]];
+      const tmp = marks[t]; marks[t] = marks[j]; marks[j] = tmp;
     }
-    sg.tp = marks;
+    // Terapkan hanya ke indeks TP target; TP lain (mis. TP.9118) tidak diubah.
+    if (!sg.tp) sg.tp = [];
+    targetIdx.forEach((idx, k) => { sg.tp[idx] = marks[k]; });
     done++;
   });
   renderTable();
   updateSummary();
   toast(skipped > 0
-    ? `Penanda TP terisi untuk ${done} siswa; ${skipped} dilewati (tidak ada nilai).`
-    : `Penanda TP terisi untuk ${done} siswa (T/R berbasis nilai rapor).`,
+    ? `Penanda TP.9116/9117/9119 terisi untuk ${done} siswa; ${skipped} dilewati (Smt5 kosong).`
+    : `Penanda TP.9116/9117/9119 terisi untuk ${done} siswa (T/R berbasis nilai Smt5).`,
     'ok');
 }
 
@@ -1313,13 +1503,13 @@ function downloadExcel() {
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Worksheet');
-  const fname = `f_nilai_ ${classDisplay} _${subjShort}.xlsx`;
+  const fname = `f_nilai_ ${classDisplay} _${subjShort}_edit.xlsx`;
   XLSX.writeFile(wb, fname);
   toast(`File "${fname}" diunduh.`, 'ok');
 }
 
 /* ---------- Gerbang PIN ---------- */
-const DEFAULT_PIN = '1234';
+const DEFAULT_PIN = '1212';
 function getPin() { return localStorage.getItem('rapor_pin') || DEFAULT_PIN; }
 function showPinGate() {
   const g = document.getElementById('pinGate');
