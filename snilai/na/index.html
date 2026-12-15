@@ -283,7 +283,7 @@ footer.app{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 12
     <p>Pilih kelas dan mata pelajaran yang ingin direkap nilainya.</p>
     <div class="semester-row">
       <label>Kelas
-        <select id="classSelect"></select>
+        <select id="classSelect" onchange="onClassChange()"></select>
       </label>
       <label>Mata Pelajaran
         <select id="subjectSelect"></select>
@@ -445,7 +445,23 @@ function uuidv4() {
 }
 
 function cloneTPs(subjectName) {
-  const src = SUBJECT_TPS[subjectName];
+  if (!subjectName) return [];
+  const name = String(subjectName).trim();
+  // 1) Cocok persis (case-sensitive)
+  let src = SUBJECT_TPS[name];
+  // 2) Cocok persis setelah lowercase
+  if (!src) {
+    const lower = name.toLowerCase();
+    for (const k of Object.keys(SUBJECT_TPS)) {
+      if (k.toLowerCase() === lower) { src = SUBJECT_TPS[k]; break; }
+    }
+  }
+  // 3) Fallback: bila nama mapel MENGANDUNG kata "informatika" (case-insensitive)
+  //    → pakai TP Informatika. Ini menangani variasi seperti "INFORMATIKA",
+  //    "Asesmen Informatika", "Informatika 9F", "informatik", dll.
+  if (!src && /informatik/i.test(name)) {
+    src = SUBJECT_TPS['Informatika'];
+  }
   return src ? src.map(t => ({ code: t.code, desc: t.desc })) : [];
 }
 
@@ -857,13 +873,26 @@ function populateClassSelect() {
   }).join('');
 }
 
-function populateSubjectSelect() {
-  const first = Object.values(classData)[0];
+function populateSubjectSelect(classKey) {
+  // Gunakan kelas yang dipilih (atau kelas pertama bila tidak ditentukan)
+  const keys = Object.keys(classData);
+  if (keys.length === 0) return;
+  const ck = classKey || document.getElementById('classSelect').value || keys[0];
+  const cd = classData[ck] || Object.values(classData)[0];
   const sel = document.getElementById('subjectSelect');
-  sel.innerHTML = first.subjects.map((s, i) =>
+  sel.innerHTML = cd.subjects.map((s, i) =>
     `<option value="${i}">${escapeHtml(s.name)}</option>`).join('');
-  const infoIdx = first.subjects.findIndex(s => /informatika/i.test(s.name));
+  // Auto-pilih mapel yang mengandung "informatika" bila ada
+  const infoIdx = cd.subjects.findIndex(s => /informatik/i.test(s.name));
   if (infoIdx >= 0) sel.value = String(infoIdx);
+}
+
+/* Dipanggil saat user mengganti kelas — perbarui daftar mapel sesuai kelas terpilih. */
+function onClassChange() {
+  const ck = document.getElementById('classSelect').value;
+  populateSubjectSelect(ck);
+  // Sembunyikan tabel lama (karena mapel mungkin berbeda)
+  document.getElementById('step-table').hidden = true;
 }
 
 /* ---------- Tabel nilai ---------- */
